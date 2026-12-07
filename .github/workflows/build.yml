@@ -1,0 +1,54 @@
+name: Build LibreTV APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build debug APKs
+        run: gradle :app:assemblePhoneDebug :app:assembleTvDebug --no-daemon --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/LibreTV-phone-v${{ github.run_number }}.apk
+          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/LibreTV-tv-v${{ github.run_number }}.apk
+          ls -lh out
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: libretv-apk
+          path: out/*.apk
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: LibreTV Android v1.0.0
+          body: |
+            自动构建产物（debug 签名，可直接安装）
+            - LibreTV-phone：手机 / 平板
+            - LibreTV-tv：电视 / 盒子（横屏、遥控焦点高亮）
+          files: out/*.apk
