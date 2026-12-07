@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.dangruo.libretv'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+        buildConfigField "int", "APP_VERSION_CODE", "1"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.0.0\""
+    }
+
+    flavorDimensions "device"
+
+    productFlavors {
+        phone {
+            dimension "device"
+            applicationId "com.dangruo.libretv"
+            buildConfigField "boolean", "IS_TV", "false"
+        }
+        tv {
+            dimension "device"
+            applicationId "com.dangruo.libretv.tv"
+            buildConfigField "boolean", "IS_TV", "true"
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
