@@ -32,8 +32,8 @@ jobs:
       - name: Collect APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/LibreTV-phone-v${{ github.run_number }}.apk
-          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/LibreTV-tv-v${{ github.run_number }}.apk
+          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/LibreTV-phone.apk
+          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/LibreTV-tv.apk
           ls -lh out
 
       - name: Upload artifacts
@@ -49,6 +49,7 @@ jobs:
           name: LibreTV Android v1.0.0
           body: |
             自动构建产物（debug 签名，可直接安装）
-            - LibreTV-phone：手机 / 平板
-            - LibreTV-tv：电视 / 盒子（横屏、遥控焦点高亮）
+            - LibreTV-phone.apk：手机 / 平板
+            - LibreTV-tv.apk：电视 / 盒子（横屏、遥控焦点高亮、免密自动登录）
           files: out/*.apk
+          overwrite_files: true

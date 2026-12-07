@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private String password;
     private long lastBackTime = 0L;
     private boolean isTv;
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -163,12 +164,19 @@ public class MainActivity extends Activity {
         if (password == null || password.isEmpty()) {
             return;
         }
+        postLoginJs();
+        ui.postDelayed(this::postLoginJs, 1500);
+        ui.postDelayed(this::postLoginJs, 3500);
+    }
+
+    private void postLoginJs() {
         String js = "(function(){try{"
-                + "if(!document.querySelector('input[type=password]'))return;"
+                + "var inp=document.querySelector('input[type=password]');"
+                + "if(window.__ltvAuthTried)return;window.__ltvAuthTried=1;"
                 + "fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},"
                 + "body:JSON.stringify({password:" + JSONObject.quote(password) + "})})"
                 + ".then(function(r){return r.json();})"
-                + ".then(function(d){if(d&&d.success){location.reload();}})"
+                + ".then(function(d){if(d&&d.success&&inp){location.reload();}})"
                 + ".catch(function(){});}catch(e){}})();";
         web.evaluateJavascript(js, null);
     }
@@ -425,6 +433,4 @@ public class MainActivity extends Activity {
             }
         }
     }
-
-    private final Handler ui = new Handler(Looper.getMainLooper());
 }
