@@ -45,8 +45,8 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: LibreTV Android v1.0.0
+          tag_name: v1.1.0
+          name: LibreTV Android v1.1.0
           body: |
             自动构建产物（debug 签名，可直接安装）
             - LibreTV-phone.apk：手机 / 平板
