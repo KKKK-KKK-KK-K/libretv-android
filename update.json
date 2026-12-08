@@ -1,6 +1,6 @@
 {
-  "versionCode": 24,
-  "versionName": "1.2.21",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.21/LibreTV-phone.apk",
-  "notes": "1. 闪退后下次打开会弹出崩溃堆栈，便于定位\n2. 开启大内存，修正一处非主线程调用 WebView 的问题"
+  "versionCode": 25,
+  "versionName": "1.2.22",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.22/LibreTV-phone.apk",
+  "notes": "电视版改为原生界面，不再依赖网页内核，可在旧系统投影仪上运行"
 }

@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.21
-          name: 看看 Android v1.2.21
+          tag_name: v1.2.22
+          name: 看看 Android v1.2.22
           body: |
-            - LibreTV-phone.apk = 看看-手机版-v1.2.21.apk（手机 / 平板）
-            - LibreTV-tv.apk = 看看-电视版-v1.2.21.apk（电视 / 盒子）
-            v1.2.21：崩溃日记 + 大内存 + 修正非主线程 WebView 调用
+            - LibreTV-phone.apk = 看看-手机版-v1.2.22.apk（手机 / 平板）
+            - LibreTV-tv.apk = 看看-电视版-v1.2.22.apk（电视 / 盒子，原生界面）
+            v1.2.22：电视版改为原生界面，不再依赖 WebView
           files: out/*.apk
           overwrite_files: true
