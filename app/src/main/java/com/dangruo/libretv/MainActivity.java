@@ -72,7 +72,8 @@ public class MainActivity extends Activity {
     private String password;
     private long lastBackTime = 0L;
     private boolean isTv;
-    private boolean patchTipShown = false;
+    private View splash;
+    private boolean splashHidden = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -94,7 +95,12 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.WHITE);
         setContentView(root);
 
+        splash = buildSplash();
+        root.addView(splash, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         web = new WebView(this);
+        web.setBackgroundColor(Color.WHITE);
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -119,6 +125,7 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(web, true);
 
         web.addJavascriptInterface(new Bridge(), "LTV");
+        web.loadUrl("about:blank");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -141,12 +148,7 @@ public class MainActivity extends Activity {
                     if (isTv) {
                         injectTvFocusStyle();
                     }
-                    if (!patchTipShown) {
-                        patchTipShown = true;
-                        Toast.makeText(MainActivity.this,
-                                "看看 v" + BuildConfig.APP_VERSION_NAME + " 已加载客户端增强",
-                                Toast.LENGTH_SHORT).show();
-                    }
+                    hideSplash();
                 }
                 web.requestFocus();
             }
@@ -177,6 +179,54 @@ public class MainActivity extends Activity {
 
         loginAndLoad(true);
         checkUpdateIfDue();
+    }
+
+    private View buildSplash() {
+        FrameLayout box = new FrameLayout(this);
+        box.setBackgroundColor(0xFFE60012);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(android.view.Gravity.CENTER);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = android.view.Gravity.CENTER;
+        col.setLayoutParams(lp);
+
+        TextView mark = new TextView(this);
+        mark.setText("\u25B6");
+        mark.setTextSize(46);
+        mark.setTextColor(Color.WHITE);
+        mark.setGravity(android.view.Gravity.CENTER);
+        col.addView(mark);
+
+        TextView name = new TextView(this);
+        name.setText("看看");
+        name.setTextSize(22);
+        name.setTextColor(Color.WHITE);
+        name.setGravity(android.view.Gravity.CENTER);
+        name.setPadding(0, (int) dp(8), 0, 0);
+        col.addView(name);
+
+        box.addView(col);
+        return box;
+    }
+
+    private void hideSplash() {
+        if (splashHidden || splash == null) {
+            return;
+        }
+        splashHidden = true;
+        final View sv = splash;
+        sv.animate().alpha(0f).setDuration(220).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    root.removeView(sv);
+                } catch (Exception ignored) {
+                }
+            }
+        }).start();
     }
 
     private void loginAndLoad(final boolean showFailTip) {
@@ -223,8 +273,8 @@ public class MainActivity extends Activity {
             URL u = new URL(base + "/api/auth");
             conn = (HttpURLConnection) u.openConnection();
             conn.setRequestMethod("POST");
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(12000);
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");
             conn.setRequestProperty("Accept", "application/json");
@@ -351,16 +401,28 @@ public class MainActivity extends Activity {
                 + "function fixFooter(){"
                 + "try{var foot=document.querySelector('a[href*=\"github.com/LibreSpark\"]');"
                 + "if(foot&&foot.parentElement){foot.parentElement.setAttribute('data-ltv-hide','1');}}catch(e){}}"
+                + "function fixTitle(){"
+                + "try{var all=document.querySelectorAll('h1,h2,h3,div,span');"
+                + "for(var i=0;i<all.length;i++){var el=all[i];if(el.childElementCount>1)continue;"
+                + "if((el.textContent||'').trim()==='LibreTV'){el.setAttribute('data-ltv-hide','1');break;}}}catch(e){}}"
+                + "function hideSourceTab(){"
+                + "try{var dlg=document.querySelector('[role=dialog]');if(!dlg)return;"
+                + "var all=dlg.querySelectorAll('button,div,span');"
+                + "for(var i=0;i<all.length;i++){var el=all[i];"
+                + "if((el.textContent||'').trim()==='源管理'){el.setAttribute('data-ltv-hide','1');}}}catch(e){}}"
                 + "function buildBox(){"
                 + "var box=document.createElement('div');box.setAttribute('data-ltv-about','1');"
                 + "box.style.cssText='padding:20px 16px;max-width:560px;margin:0 auto;width:100%';"
                 + "box.innerHTML='<div style=\"font-size:15px;color:#64748b;margin-bottom:14px\">客户端设置</div>'"
+                + "+'<div data-ltv-act=\"src\" style=\"'+rowStyle+'\"><span>源管理</span><span style=\"color:#64748b;font-size:13px\">需密码</span></div>'"
                 + "+'<div data-ltv-act=\"url\" style=\"'+rowStyle+'\"><span>服务器地址</span><span style=\"color:#64748b;font-size:13px\">已锁定，需密码</span></div>'"
                 + "+'<div data-ltv-act=\"update\" style=\"'+rowStyle+'\"><span>检查更新</span><span style=\"color:#64748b;font-size:13px\">v'+ver+'</span></div>';"
                 + "box.addEventListener('click',function(e){var el=e.target;"
                 + "while(el&&el!==box&&!el.getAttribute('data-ltv-act')){el=el.parentElement;}"
                 + "var a=el&&el.getAttribute?el.getAttribute('data-ltv-act'):null;if(!a)return;"
-                + "if(a==='url'){LTV.requestServerAddress();}else{LTV.checkUpdate();}});"
+                + "if(a==='url'){LTV.requestServerAddress();}"
+                + "else if(a==='src'){LTV.openSourceManage();}"
+                + "else{LTV.checkUpdate();}});"
                 + "return box;}"
                 + "function aboutFix(){"
                 + "try{var main=document.querySelector('main');if(!main)return;"
@@ -369,13 +431,15 @@ public class MainActivity extends Activity {
                 + "Array.prototype.forEach.call(main.children,function(c){"
                 + "if(c!==box&&!c.hasAttribute('data-ltv-hide'))c.setAttribute('data-ltv-hide','1');});}catch(e){}}"
                 + "function route(){"
-                + "try{hideAdult();fixLogo();fixFooter();}catch(e){}"
+                + "try{fixTitle();fixLogo();fixFooter();hideSourceTab();}catch(e){}"
                 + "try{if(location.pathname.indexOf('/about')>=0){aboutFix();}}catch(e){}}"
                 + "var t=null;"
-                + "try{var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;route();},150);});"
+                + "try{var obs=new MutationObserver(function(){"
+                + "try{hideAdult();hideSourceTab();}catch(e){}"
+                + "if(t)return;t=setTimeout(function(){t=null;route();},60);});"
                 + "obs.observe(document.body,{childList:true,subtree:true});}catch(e){}"
-                + "setInterval(route,400);"
-                + "setTimeout(route,200);route();"
+                + "setInterval(route,300);"
+                + "setTimeout(route,100);route();"
                 + "})();";
         web.evaluateJavascript(js, null);
     }
@@ -395,7 +459,17 @@ public class MainActivity extends Activity {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    askPassword();
+                    askPassword(false);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openSourceManage() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    askPassword(true);
                 }
             });
         }
@@ -411,7 +485,8 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void askPassword() {
+    private void askPassword(boolean forSources) {
+        final boolean wantSources = forSources;
         final EditText pwd = new EditText(this);
         pwd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pwd.setHint("访问密码");
@@ -438,7 +513,11 @@ public class MainActivity extends Activity {
                                     if (ok) {
                                         password = input;
                                         prefs.edit().putString("pwd", input).apply();
-                                        showSettings();
+                                        if (wantSources) {
+                                            openSourceTab();
+                                        } else {
+                                            showSettings();
+                                        }
                                     } else {
                                         Toast.makeText(MainActivity.this, "密码错误", Toast.LENGTH_SHORT).show();
                                     }
@@ -449,6 +528,20 @@ public class MainActivity extends Activity {
                 })
                 .setNegativeButton("取消", null)
                 .show();
+    }
+
+    private void openSourceTab() {
+        String js = "(function(){"
+                + "function tab(){try{var dlg=document.querySelector('[role=dialog]');if(!dlg)return false;"
+                + "var all=dlg.querySelectorAll('button,div,span');"
+                + "for(var i=0;i<all.length;i++){if((all[i].textContent||'').trim()==='源管理'){all[i].click();return true;}}"
+                + "return false;}catch(e){return false;}}"
+                + "function open(){try{var b=document.querySelector('[aria-label*=\"设置\"]');"
+                + "if(!b){var hs=document.querySelectorAll('header button');b=hs.length?hs[hs.length-2]:null;}"
+                + "if(b){b.click();}}catch(e){}}"
+                + "open();setTimeout(tab,300);setTimeout(tab,800);"
+                + "})();";
+        web.evaluateJavascript(js, null);
     }
 
     private void showSettings() {
@@ -522,7 +615,7 @@ public class MainActivity extends Activity {
         if (isTv && (keyCode == KeyEvent.KEYCODE_MENU
                 || keyCode == KeyEvent.KEYCODE_SETTINGS
                 || keyCode == KeyEvent.KEYCODE_INFO)) {
-            askPassword();
+            askPassword(false);
             return true;
         }
         return super.onKeyDown(keyCode, event);
