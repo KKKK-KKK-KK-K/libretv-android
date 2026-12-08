@@ -48,12 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.5
-          name: 看看 Android v1.2.5
+          tag_name: v1.2.6
+          name: 看看 Android v1.2.6
           body: |
-            全新包名 com.dangruo.kankan：可与旧包共存，避免“装不上”
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.5：浅色默认 + 搜索条原位 + App 图标 + 关于页入口 + 豆瓣推荐
+            v1.2.6：浅色改为直接摘除 dark 类（不再靠刷新）；补丁分模块容错；启动提示版本
           files: out/*.apk
           overwrite_files: true
