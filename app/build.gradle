@@ -9,10 +9,19 @@ android {
     defaultConfig {
         minSdk 21
         targetSdk 34
-        versionCode 6
-        versionName "1.2.3"
-        buildConfigField "int", "APP_VERSION_CODE", "6"
-        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.3\""
+        versionCode 7
+        versionName "1.2.4"
+        buildConfigField "int", "APP_VERSION_CODE", "7"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.4\""
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('../keystore.jks')
+            storePassword 'kankan123'
+            keyAlias 'kankan'
+            keyPassword 'kankan123'
+        }
     }
 
     flavorDimensions "device"
@@ -27,6 +36,12 @@ android {
             dimension "device"
             applicationId "com.dangruo.libretv.tv"
             buildConfigField "boolean", "IS_TV", "true"
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.release
         }
     }
 

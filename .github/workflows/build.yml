@@ -26,7 +26,10 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build debug APKs
+      - name: Prepare signing keystore
+        run: base64 -d tools/keystore.b64 > keystore.jks && ls -l keystore.jks
+
+      - name: Build APKs
         run: gradle :app:assemblePhoneDebug :app:assembleTvDebug --no-daemon --stacktrace
 
       - name: Collect APKs
@@ -45,12 +48,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.3
-          name: 看看 Android v1.2.3
+          tag_name: v1.2.4
+          name: 看看 Android v1.2.4
           body: |
-            自动构建产物（debug 签名，可直接安装）
+            固定签名版本（以后可覆盖升级，不用卸载）
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.3：外观主题默认浅色
+            v1.2.4：固定签名 + 浅色主题 + 搜索条回原位 + App 图标 + 关于页入口
           files: out/*.apk
           overwrite_files: true
