@@ -1,6 +1,6 @@
 {
-  "versionCode": 5,
-  "versionName": "1.2.2",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.2/LibreTV-phone.apk",
-  "notes": "1. 搜索条回到原位，左上角 LOGO 恢复并换成 App 图标\n2. 关于页客户端入口修复（路由级监听，进入关于页即生效）\n3. 推荐数据源默认豆瓣"
+  "versionCode": 6,
+  "versionName": "1.2.3",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.3/LibreTV-phone.apk",
+  "notes": "1. 外观主题默认浅色\n2. 搜索条回原位，左上角 LOGO 用 App 图标\n3. 关于页客户端入口修复，推荐数据源默认豆瓣"
 }

@@ -45,12 +45,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.2
-          name: 看看 Android v1.2.2
+          tag_name: v1.2.3
+          name: 看看 Android v1.2.3
           body: |
             自动构建产物（debug 签名，可直接安装）
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.2：搜索条回原位、左上角用 App 图标、关于页客户端入口修复
+            v1.2.3：外观主题默认浅色
           files: out/*.apk
           overwrite_files: true
