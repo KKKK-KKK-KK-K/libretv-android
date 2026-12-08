@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.18
-          name: 看看 Android v1.2.18
+          tag_name: v1.2.19
+          name: 看看 Android v1.2.19
           body: |
-            - LibreTV-phone.apk = 看看-手机版-v1.2.18.apk（手机 / 平板）
-            - LibreTV-tv.apk = 看看-电视版-v1.2.18.apk（电视 / 盒子）
-            v1.2.18：minSdk 19 + v1/v2 双签名，兼容老电视盒子
+            - LibreTV-phone.apk = 看看-手机版-v1.2.19.apk（手机 / 平板）
+            - LibreTV-tv.apk = 看看-电视版-v1.2.19.apk（电视 / 盒子）
+            v1.2.19：targetSdk 29 + v1/v2/v3 三套签名，兼容小米投影仪等定制系统
           files: out/*.apk
           overwrite_files: true
