@@ -48,12 +48,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.4
-          name: 看看 Android v1.2.4
+          tag_name: v1.2.5
+          name: 看看 Android v1.2.5
           body: |
-            固定签名版本（以后可覆盖升级，不用卸载）
+            全新包名 com.dangruo.kankan：可与旧包共存，避免“装不上”
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.4：固定签名 + 浅色主题 + 搜索条回原位 + App 图标 + 关于页入口
+            v1.2.5：浅色默认 + 搜索条原位 + App 图标 + 关于页入口 + 豆瓣推荐
           files: out/*.apk
           overwrite_files: true

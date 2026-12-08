@@ -1,6 +1,6 @@
 {
-  "versionCode": 7,
-  "versionName": "1.2.4",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.4/LibreTV-phone.apk",
-  "notes": "固定签名版本：以后升级可直接覆盖安装，不用卸载\n1. 外观默认浅色\n2. 搜索条回原位、左上角 App 图标\n3. 关于页客户端入口\n4. 推荐数据源豆瓣"
+  "versionCode": 8,
+  "versionName": "1.2.5",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.5/LibreTV-phone.apk",
+  "notes": "新版包名 com.dangruo.kankan，会作为全新应用安装（不会再被旧包拦住）\n1. 外观默认浅色\n2. 搜索条回原位、左上角 App 图标\n3. 关于页客户端入口（服务器地址需密码）\n4. 推荐数据源豆瓣、内置点播与直播源"
 }

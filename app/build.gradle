@@ -9,10 +9,10 @@ android {
     defaultConfig {
         minSdk 21
         targetSdk 34
-        versionCode 7
-        versionName "1.2.4"
-        buildConfigField "int", "APP_VERSION_CODE", "7"
-        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.4\""
+        versionCode 8
+        versionName "1.2.5"
+        buildConfigField "int", "APP_VERSION_CODE", "8"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.5\""
     }
 
     signingConfigs {
@@ -29,12 +29,12 @@ android {
     productFlavors {
         phone {
             dimension "device"
-            applicationId "com.dangruo.libretv"
+            applicationId "com.dangruo.kankan"
             buildConfigField "boolean", "IS_TV", "false"
         }
         tv {
             dimension "device"
-            applicationId "com.dangruo.libretv.tv"
+            applicationId "com.dangruo.kankan.tv"
             buildConfigField "boolean", "IS_TV", "true"
         }
     }
