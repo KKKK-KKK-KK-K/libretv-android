@@ -96,13 +96,13 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.WHITE);
         setContentView(root);
 
-        splash = buildSplash();
-        root.addView(splash, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
         web = new WebView(this);
         web.setBackgroundColor(Color.WHITE);
         root.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        splash = buildSplash();
+        root.addView(splash, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         WebSettings s = web.getSettings();
@@ -148,7 +148,12 @@ public class MainActivity extends Activity {
                     if (isTv) {
                         injectTvFocusStyle();
                     }
-                    hideSplash();
+                    web.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            hideSplash();
+                        }
+                    }, 260);
                 }
                 web.requestFocus();
             }
@@ -220,6 +225,14 @@ public class MainActivity extends Activity {
         name.setGravity(android.view.Gravity.CENTER);
         name.setPadding(0, (int) dp(8), 0, 0);
         col.addView(name);
+
+        TextView sub = new TextView(this);
+        sub.setText("正在加载…");
+        sub.setTextSize(13);
+        sub.setTextColor(0xCCFFFFFF);
+        sub.setGravity(android.view.Gravity.CENTER);
+        sub.setPadding(0, (int) dp(14), 0, 0);
+        col.addView(sub);
 
         box.addView(col);
         return box;
