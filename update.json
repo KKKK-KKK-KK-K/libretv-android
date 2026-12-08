@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.2.10",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.10/LibreTV-phone.apk",
-  "notes": "1. 隐藏「资源连续超时/失败，已停用 30 分钟」浮动提示\n2. 搜索框仅压缩上方空白\n3. 更新下载按看看-手机版/电视版-v版本号.apk 保存"
+  "versionCode": 14,
+  "versionName": "1.2.11",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.11/LibreTV-phone.apk",
+  "notes": "1. 修复 1.2.10 注入脚本语法错误导致 logo/间距/关于页失效的问题\n2. 保留隐藏资源超时提示"
 }
