@@ -9,6 +9,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
+import android.text.method.ScrollingMovementMethod;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -34,6 +35,8 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.NetworkInterface;
@@ -94,6 +97,22 @@ public class MainActivity extends Activity {
         serverUrl = prefs.getString("url", DEFAULT_URL);
         password = prefs.getString("pwd", DEFAULT_PWD);
 
+        final Thread.UncaughtExceptionHandler defHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(Thread th, Throwable ex) {
+                try {
+                    StringWriter sw = new StringWriter();
+                    ex.printStackTrace(new PrintWriter(sw));
+                    prefs.edit().putString("last_crash", sw.toString()).apply();
+                } catch (Exception ignored) {
+                }
+                if (defHandler != null) {
+                    defHandler.uncaughtException(th, ex);
+                }
+            }
+        });
+
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (isTv) {
             setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
@@ -104,7 +123,12 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Color.WHITE);
         setContentView(root);
 
-        web = new WebView(this);
+        try {
+            web = new WebView(this);
+        } catch (Throwable t) {
+            showFatal("WebView 无法创建", stackOf(t));
+            return;
+        }
         web.setBackgroundColor(Color.WHITE);
         root.addView(web, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -219,6 +243,38 @@ public class MainActivity extends Activity {
 
         loginAndLoad(true);
         checkUpdateIfDue();
+
+        String crash = prefs.getString("last_crash", "");
+        if (crash != null && crash.length() > 0) {
+            prefs.edit().remove("last_crash").apply();
+            showFatal("上次启动异常退出", crash);
+        }
+    }
+
+    private String stackOf(Throwable t) {
+        try {
+            StringWriter sw = new StringWriter();
+            t.printStackTrace(new PrintWriter(sw));
+            return sw.toString();
+        } catch (Exception ignored) {
+            return String.valueOf(t);
+        }
+    }
+
+    private void showFatal(String title, String detail) {
+        final TextView tv = new TextView(this);
+        tv.setTextSize(12);
+        tv.setText(detail == null ? "" : detail);
+        tv.setTextIsSelectable(true);
+        tv.setPadding((int) dp(16), (int) dp(10), (int) dp(16), (int) dp(4));
+        tv.setMaxLines(18);
+        tv.setMovementMethod(new ScrollingMovementMethod());
+        new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setView(tv)
+                .setCancelable(false)
+                .setPositiveButton("确定", null)
+                .show();
     }
 
     private View buildSplash() {
@@ -304,7 +360,7 @@ public class MainActivity extends Activity {
                     }
                 }
             });
-        } catch (Exception e) {
+        } catch (Throwable e) {
             if (last) {
                 hideSplash();
                 showDiag("脚本执行失败");
@@ -324,7 +380,7 @@ public class MainActivity extends Activity {
     }
 
     private void showDiag(String reason) {
-        if (diagShowing) {
+        if (diagShowing || isFinishing()) {
             return;
         }
         diagShowing = true;
@@ -335,6 +391,18 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) {
         }
         final String hostName = (host == null || host.isEmpty()) ? "nas.dangruo.com" : host;
+
+        String ua = "";
+        try {
+            ua = web.getSettings().getUserAgentString();
+        } catch (Throwable ignored) {
+        }
+        String chrome = "未知";
+        int i = ua == null ? -1 : ua.indexOf("Chrome/");
+        if (i >= 0 && ua.length() > i + 7) {
+            chrome = ua.substring(i + 7, Math.min(ua.length(), i + 11));
+        }
+        final String chromeF = chrome;
 
         final TextView info = new TextView(this);
         info.setTextSize(13);
@@ -381,24 +449,20 @@ public class MainActivity extends Activity {
                     dns = "解析失败";
                 }
                 final boolean v6 = hasIpv6();
-                String ua = web.getSettings().getUserAgentString();
-                String chrome = "未知";
-                int i = ua == null ? -1 : ua.indexOf("Chrome/");
-                if (i >= 0 && ua.length() > i + 7) {
-                    chrome = ua.substring(i + 7, Math.min(ua.length(), i + 11));
-                }
                 final String dnsF = dns;
-                final String chromeF = chrome;
                 final String reasonF = reason == null ? "" : reason;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        info.setText("地址：" + base
-                                + "\n域名解析：" + dnsF
-                                + "\nWebView：Chrome " + chromeF
-                                + "\n本机 IPv6：" + (v6 ? "有" : "无")
-                                + "\n" + reasonF
-                                + "\n\n如果域名只解析出 IPv6 且本机无 IPv6，投影仪就连不上服务器，需要给域名加 IPv4。");
+                        try {
+                            info.setText("地址：" + base
+                                    + "\n域名解析：" + dnsF
+                                    + "\nWebView：Chrome " + chromeF
+                                    + "\n本机 IPv6：" + (v6 ? "有" : "无")
+                                    + "\n" + reasonF
+                                    + "\n\n如果域名只解析出 IPv6 且本机无 IPv6，投影仪就连不上服务器，需要给域名加 IPv4。");
+                        } catch (Exception ignored) {
+                        }
                     }
                 });
             }
@@ -442,6 +506,9 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (web == null) {
+                            return;
+                        }
                         web.loadUrl(base + "/");
                         if (!loginOk && showFailTip) {
                             Toast.makeText(MainActivity.this, "自动登录失败，可在关于页核对地址与密码", Toast.LENGTH_LONG).show();
@@ -846,6 +913,10 @@ public class MainActivity extends Activity {
             hideCustom();
             return;
         }
+        if (web == null) {
+            finish();
+            return;
+        }
         String closeJs = "(function(){try{var d=document.querySelector('[role=dialog]');"
                 + "if(!d)return '0';"
                 + "try{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27,bubbles:true}));}catch(e){}"
@@ -874,14 +945,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        web.onPause();
+        if (web != null) {
+            web.onPause();
+        }
         CookieManager.getInstance().flush();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        if (web != null) {
+            web.onResume();
+        }
     }
 
     @Override
