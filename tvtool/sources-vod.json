@@ -1,0 +1,12 @@
+[
+  {"type": "vod", "name": "金鹰资源", "url": "https://jyzyapi.com/provide/vod"},
+  {"type": "vod", "name": "红牛资源", "url": "https://www.hongniuzy2.com/api.php/provide/vod"},
+  {"type": "vod", "name": "豪华资源", "url": "https://hhzyapi.com/api/provide/vod"},
+  {"type": "vod", "name": "速播资源", "url": "https://subocj.com/api.php/provide/vod"},
+  {"type": "vod", "name": "无尽资源", "url": "https://api.wujinapi.com/api/provide/vod"},
+  {"type": "vod", "name": "魔都资源", "url": "https://www.mdzyapi.com/api/provide/vod"},
+  {"type": "vod", "name": "西瓜资源", "url": "https://caiji.xgzyapi.com/api/provide/vod"},
+  {"type": "vod", "name": "360资源", "url": "https://360zyzz.com/api/provide/vod"},
+  {"type": "vod", "name": "光速资源", "url": "https://api.guangsuapi.com/api/provide/vod"},
+  {"type": "vod", "name": "猫眼资源", "url": "https://api.maoyanapi.top/api/provide/vod"}
+]
