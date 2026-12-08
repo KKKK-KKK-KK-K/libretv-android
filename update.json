@@ -1,6 +1,6 @@
 {
-  "versionCode": 9,
-  "versionName": "1.2.6",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.6/LibreTV-phone.apk",
-  "notes": "1. 浅色主题改为直接去掉站点 dark 类，立即生效，不再依赖整页刷新\n2. 每项改动独立容错，一项失败不影响其它\n3. 启动弹提示“已加载客户端增强”，方便确认版本\n4. 关于页客户端设置、红色图标、隐藏成人过滤保留"
+  "versionCode": 10,
+  "versionName": "1.2.7",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.7/LibreTV-phone.apk",
+  "notes": "1. 新增启动画面，首屏不再黑屏\n2. 去掉首页搜索条上方的大 LOGO\n3. 源管理移到关于页，需密码查看\n4. 成人内容过滤不再闪现"
 }
