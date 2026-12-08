@@ -1,6 +1,6 @@
 {
-  "versionCode": 12,
-  "versionName": "1.2.9",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.9/LibreTV-phone.apk",
-  "notes": "1. 搜索框上方空白压缩，下方间距保持原样\n2. 更新下载后保存为「看看-手机版-v1.2.9.apk」/「看看-电视版-v1.2.9.apk」\n3. 修复侧滑返回与启动白屏"
+  "versionCode": 13,
+  "versionName": "1.2.10",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.10/LibreTV-phone.apk",
+  "notes": "1. 隐藏「资源连续超时/失败，已停用 30 分钟」浮动提示\n2. 搜索框仅压缩上方空白\n3. 更新下载按看看-手机版/电视版-v版本号.apk 保存"
 }
