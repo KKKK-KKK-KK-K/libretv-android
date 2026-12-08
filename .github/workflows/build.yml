@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.7
-          name: 看看 Android v1.2.7
+          tag_name: v1.2.8
+          name: 看看 Android v1.2.8
           body: |
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.7：启动画面、去掉首页大 LOGO、源管理移入关于页需密码、成人过滤不闪现
+            v1.2.8：修复侧滑返回与启动白屏；设置弹窗内返回只关弹窗；加载失败有提示；搜索框上方空白压缩
           files: out/*.apk
           overwrite_files: true

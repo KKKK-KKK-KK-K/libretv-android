@@ -16,6 +16,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -125,7 +126,6 @@ public class MainActivity extends Activity {
         cm.setAcceptThirdPartyCookies(web, true);
 
         web.addJavascriptInterface(new Bridge(), "LTV");
-        web.loadUrl("about:blank");
 
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -151,6 +151,19 @@ public class MainActivity extends Activity {
                     hideSplash();
                 }
                 web.requestFocus();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                hideSplash();
+                Toast.makeText(MainActivity.this, "页面加载失败：可在关于页核对服务器地址", Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
+                if (request != null && request.isForMainFrame()) {
+                    hideSplash();
+                }
             }
         });
 
@@ -405,6 +418,13 @@ public class MainActivity extends Activity {
                 + "try{var all=document.querySelectorAll('h1,h2,h3,div,span');"
                 + "for(var i=0;i<all.length;i++){var el=all[i];if(el.childElementCount>1)continue;"
                 + "if((el.textContent||'').trim()==='LibreTV'){el.setAttribute('data-ltv-hide','1');break;}}}catch(e){}}"
+                + "function fixSpacing(){"
+                + "try{var si=document.querySelector('input[placeholder*=\"输入影片名称\"]');if(!si)return;"
+                + "var sec=si.closest('section');if(!sec)return;"
+                + "Array.prototype.forEach.call(sec.children,function(c){if(c.contains(si))return;"
+                + "if((c.textContent||'').trim().length<24){c.setAttribute('data-ltv-hide','1');}});"
+                + "sec.style.paddingTop='0px';sec.style.marginTop='0px';sec.style.marginBottom='6px';sec.style.paddingBottom='0px';"
+                + "}catch(e){}}"
                 + "function hideSourceTab(){"
                 + "try{var dlg=document.querySelector('[role=dialog]');if(!dlg)return;"
                 + "var all=dlg.querySelectorAll('button,div,span');"
@@ -431,7 +451,7 @@ public class MainActivity extends Activity {
                 + "Array.prototype.forEach.call(main.children,function(c){"
                 + "if(c!==box&&!c.hasAttribute('data-ltv-hide'))c.setAttribute('data-ltv-hide','1');});}catch(e){}}"
                 + "function route(){"
-                + "try{fixTitle();fixLogo();fixFooter();hideSourceTab();}catch(e){}"
+                + "try{fixTitle();fixSpacing();fixLogo();fixFooter();hideSourceTab();}catch(e){}"
                 + "try{if(location.pathname.indexOf('/about')>=0){aboutFix();}}catch(e){}}"
                 + "var t=null;"
                 + "try{var obs=new MutationObserver(function(){"
@@ -627,17 +647,29 @@ public class MainActivity extends Activity {
             hideCustom();
             return;
         }
-        if (web.canGoBack()) {
-            web.goBack();
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (now - lastBackTime < 2000) {
-            finish();
-            return;
-        }
-        lastBackTime = now;
-        Toast.makeText(this, "再按一次退出", Toast.LENGTH_SHORT).show();
+        String closeJs = "(function(){try{var d=document.querySelector('[role=dialog]');"
+                + "if(!d)return '0';"
+                + "try{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',keyCode:27,bubbles:true}));}catch(e){}"
+                + "var b=d.querySelector('[aria-label*=\"关闭\"],[aria-label*=\"Close\"]');"
+                + "if(b){try{b.click();}catch(e){}}"
+                + "return '1';}catch(e){return '0';}})();";
+        web.evaluateJavascript(closeJs, value -> {
+            boolean handled = value != null && value.indexOf('1') >= 0;
+            if (handled) {
+                return;
+            }
+            if (web.canGoBack()) {
+                web.goBack();
+                return;
+            }
+            long now = System.currentTimeMillis();
+            if (now - lastBackTime < 2000) {
+                finish();
+            } else {
+                lastBackTime = now;
+                Toast.makeText(MainActivity.this, "再按一次退出", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     @Override
