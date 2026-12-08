@@ -733,9 +733,15 @@ public class MainActivity extends Activity {
                             public void run() {
                                 new AlertDialog.Builder(MainActivity.this)
                                         .setTitle("发现新版本 " + name)
-                                        .setMessage(notes + "\n\n是否前往下载？")
-                                        .setPositiveButton("去下载", (d, w) -> {
-                                            startDownload(url, "看看-手机版-v" + name + ".apk");
+                                        .setMessage(notes + "\n\n现在下载？下载完成后在通知栏点击安装")
+                                        .setPositiveButton("下载", (d, w) -> {
+                                            String dlUrl = url;
+                                            if (BuildConfig.IS_TV && dlUrl.contains("LibreTV-phone")) {
+                                                dlUrl = dlUrl.replace("LibreTV-phone", "LibreTV-tv");
+                                            }
+                                            String dlName = (BuildConfig.IS_TV ? "看看-电视版-v" : "看看-手机版-v")
+                                                    + name + ".apk";
+                                            startDownload(dlUrl, dlName);
                                         })
                                         .setNegativeButton("稍后", null)
                                         .show();
@@ -779,7 +785,7 @@ public class MainActivity extends Activity {
             req.setDestinationInExternalPublicDir(
                     android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
             dm.enqueue(req);
-            Toast.makeText(this, "正在后台下载 " + fileName + "，完成后在通知栏点击安装", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "正在下载 " + fileName + "，完成后在通知栏点击安装", Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));

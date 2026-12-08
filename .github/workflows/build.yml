@@ -35,8 +35,8 @@ jobs:
       - name: Collect APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/看看-手机版-v1.2.9.apk
-          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/看看-电视版-v1.2.9.apk
+          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/LibreTV-phone.apk
+          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/LibreTV-tv.apk
           ls -lh out
 
       - name: Upload artifacts
@@ -51,8 +51,8 @@ jobs:
           tag_name: v1.2.9
           name: 看看 Android v1.2.9
           body: |
-            - 看看-手机版-v1.2.9.apk：手机 / 平板
-            - 看看-电视版-v1.2.9.apk：电视 / 盒子
-            v1.2.9：搜索框仅压缩上方空白；更新包按看看-手机版/电视版-v1.2.9.apk 命名
+            - LibreTV-phone.apk = 看看-手机版-v1.2.9.apk（手机 / 平板）
+            - LibreTV-tv.apk = 看看-电视版-v1.2.9.apk（电视 / 盒子）
+            v1.2.9：搜索框仅压缩上方空白；更新下载后按看看-手机版/电视版-v1.2.9.apk 保存
           files: out/*.apk
           overwrite_files: true
