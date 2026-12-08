@@ -1,6 +1,6 @@
 {
-  "versionCode": 22,
-  "versionName": "1.2.19",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.19/LibreTV-phone.apk",
-  "notes": "1. 修正电视端安装兼容（targetSdk 降到 29，v1/v2/v3 三套签名）\n2. 启动画面副标题为正在加载"
+  "versionCode": 23,
+  "versionName": "1.2.20",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.20/LibreTV-phone.apk",
+  "notes": "1. 加载不上时不再白屏，直接弹出诊断（域名解析结果、WebView 版本、IPv6 是否可用）\n2. 启动页保留到页面真正出内容才消失"
 }
