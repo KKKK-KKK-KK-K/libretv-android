@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " Kankan/1.2.2");
+        s.setUserAgentString(s.getUserAgentString() + " Kankan/1.2.3");
         if (isTv) {
             s.setUserAgentString(s.getUserAgentString() + " AndroidTV");
         }
@@ -273,7 +273,7 @@ public class MainActivity extends Activity {
     }
 
     private void seedDefaults() {
-        if (prefs.getBoolean("seeded_v13", false)) {
+        if (prefs.getBoolean("seeded_v14", false)) {
             return;
         }
         String js = "(function(){try{"
@@ -298,7 +298,7 @@ public class MainActivity extends Activity {
                 + "localStorage.setItem('libretv-settings',JSON.stringify(cur));}"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
-        prefs.edit().putBoolean("seeded_v13", true).apply();
+        prefs.edit().putBoolean("seeded_v14", true).apply();
     }
 
     private void patchCommonUi() {
@@ -307,6 +307,9 @@ public class MainActivity extends Activity {
                 + "var st=document.createElement('style');st.id='ltv-common-css';"
                 + "st.innerHTML='[data-ltv-hide]{display:none !important;}';"
                 + "document.head.appendChild(st);"
+                + "if(!localStorage.getItem('ltv-theme-fixed')){var th=localStorage.getItem('libretv-theme');"
+                + "if(!th||th==='system'){localStorage.setItem('libretv-theme','light');localStorage.setItem('ltv-theme-fixed','1');location.reload();return;}"
+                + "localStorage.setItem('ltv-theme-fixed','1');}"
                 + "var svg='<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" rx=\"16\" fill=\"#E60012\"/><path d=\"M36 21 L81 50 L36 79 Z\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"9\" stroke-linejoin=\"round\"/></svg>';"
                 + "var logoUri='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
                 + "var ver=" + JSONObject.quote(BuildConfig.APP_VERSION_NAME) + ";"
