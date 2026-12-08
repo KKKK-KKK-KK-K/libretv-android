@@ -45,12 +45,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: LibreTV Android v1.2.0
+          tag_name: v1.2.1
+          name: 看看 Android v1.2.1
           body: |
             自动构建产物（debug 签名，可直接安装）
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子（横屏、遥控焦点高亮、免密自动登录）
-            v1.2.0：客户端入口移到「关于」页（服务器地址需访问密码解锁）、首页搜索条置顶、内置直播源、换新图标
+            v1.2.1：应用名称改为「看看」
           files: out/*.apk
           overwrite_files: true

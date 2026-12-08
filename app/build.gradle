@@ -9,10 +9,10 @@ android {
     defaultConfig {
         minSdk 21
         targetSdk 34
-        versionCode 3
-        versionName "1.2.0"
-        buildConfigField "int", "APP_VERSION_CODE", "3"
-        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.0\""
+        versionCode 4
+        versionName "1.2.1"
+        buildConfigField "int", "APP_VERSION_CODE", "4"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.1\""
     }
 
     flavorDimensions "device"

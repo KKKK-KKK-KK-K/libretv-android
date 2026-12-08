@@ -1,6 +1,6 @@
 {
-  "versionCode": 3,
-  "versionName": "1.2.0",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.0/LibreTV-phone.apk",
-  "notes": "1. 客户端入口移到「关于」页，服务器地址需访问密码解锁\n2. 首页搜索条置顶、去掉左上角 LOGO 与底部版本信息\n3. 内置央视卫视/港台/中国频道直播源\n4. 更换 App 图标"
+  "versionCode": 4,
+  "versionName": "1.2.1",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.1/LibreTV-phone.apk",
+  "notes": "1. 应用名称改为「看看」\n2. 保留：关于页服务器地址（需密码）、检查更新、搜索条置顶、内置点播/直播源"
 }
