@@ -228,7 +228,7 @@ public class MainActivity extends Activity {
         col.addView(name);
 
         TextView sub = new TextView(this);
-        sub.setText("正在加载…");
+        sub.setText("正在加载");
         sub.setTextSize(13);
         sub.setTextColor(0xCCFFFFFF);
         sub.setGravity(android.view.Gravity.CENTER);
