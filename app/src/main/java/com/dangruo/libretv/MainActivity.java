@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private String password;
     private long lastBackTime = 0L;
     private boolean isTv;
+    private boolean patchTipShown = false;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -90,7 +91,7 @@ public class MainActivity extends Activity {
         }
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Color.WHITE);
         setContentView(root);
 
         web = new WebView(this);
@@ -108,7 +109,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " Kankan/1.2.3");
+        s.setUserAgentString(s.getUserAgentString() + " Kankan/" + BuildConfig.APP_VERSION_NAME);
         if (isTv) {
             s.setUserAgentString(s.getUserAgentString() + " AndroidTV");
         }
@@ -136,10 +137,15 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 CookieManager.getInstance().flush();
                 if (url != null && !url.startsWith("about:")) {
-                    seedDefaults();
-                    patchCommonUi();
+                    applyPatch();
                     if (isTv) {
                         injectTvFocusStyle();
+                    }
+                    if (!patchTipShown) {
+                        patchTipShown = true;
+                        Toast.makeText(MainActivity.this,
+                                "看看 v" + BuildConfig.APP_VERSION_NAME + " 已加载客户端增强",
+                                Toast.LENGTH_SHORT).show();
                     }
                 }
                 web.requestFocus();
@@ -272,10 +278,12 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void applyPatch() {
+        seedDefaults();
+        patchCommonUi();
+    }
+
     private void seedDefaults() {
-        if (prefs.getBoolean("seeded_v14", false)) {
-            return;
-        }
         String js = "(function(){try{"
                 + "var sraw=" + JSONObject.quote(BUILTIN_SOURCES) + ",lraw=" + JSONObject.quote(BUILTIN_LIVE) + ";"
                 + "var apis=[],keys=[],sl=sraw.split('\\n');"
@@ -298,62 +306,77 @@ public class MainActivity extends Activity {
                 + "localStorage.setItem('libretv-settings',JSON.stringify(cur));}"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
-        prefs.edit().putBoolean("seeded_v14", true).apply();
     }
 
     private void patchCommonUi() {
-        String js = "(function(){try{"
-                + "if(window.__ltv)return;window.__ltv=1;"
-                + "var st=document.createElement('style');st.id='ltv-common-css';"
-                + "st.innerHTML='[data-ltv-hide]{display:none !important;}';"
-                + "document.head.appendChild(st);"
-                + "if(!localStorage.getItem('ltv-theme-fixed')){var th=localStorage.getItem('libretv-theme');"
-                + "if(!th||th==='system'){localStorage.setItem('libretv-theme','light');localStorage.setItem('ltv-theme-fixed','1');location.reload();return;}"
-                + "localStorage.setItem('ltv-theme-fixed','1');}"
+        String js = "(function(){"
+                + "function forceLight(){"
+                + "try{localStorage.setItem('libretv-theme','light');}catch(e){}"
+                + "try{document.documentElement.classList.remove('dark');}catch(e){}"
+                + "try{document.documentElement.setAttribute('data-theme','light');}catch(e){}"
+                + "try{document.documentElement.style.colorScheme='light';}catch(e){}"
+                + "}"
+                + "try{forceLight();}catch(e){}"
+                + "setTimeout(forceLight,150);setTimeout(forceLight,600);setTimeout(forceLight,1500);"
+                + "if(window.__ltv){return;}window.__ltv=1;"
+                + "try{"
+                + "var st=document.getElementById('ltv-common-css');"
+                + "if(!st){st=document.createElement('style');st.id='ltv-common-css';"
+                + "st.innerHTML='[data-ltv-hide]{display:none !important;}';document.head.appendChild(st);}"
+                + "}catch(e){}"
+                + "try{"
                 + "var svg='<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" rx=\"16\" fill=\"#E60012\"/><path d=\"M36 21 L81 50 L36 79 Z\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"9\" stroke-linejoin=\"round\"/></svg>';"
-                + "var logoUri='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
+                + "window.__ltvLogo='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
+                + "}catch(e){}"
                 + "var ver=" + JSONObject.quote(BuildConfig.APP_VERSION_NAME) + ";"
-                + "var rowStyle='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:rgba(148,163,184,.12);cursor:pointer;font-size:15px;color:#e2e8f0';"
+                + "var rowStyle='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:#f1f5f9;cursor:pointer;font-size:15px;color:#0f172a;border:1px solid #e2e8f0';"
                 + "function hideAdult(){"
-                + "Array.prototype.forEach.call(document.querySelectorAll('[role=switch]'),function(sw){"
+                + "try{Array.prototype.forEach.call(document.querySelectorAll('[role=switch]'),function(sw){"
                 + "var row=sw.parentElement,i=0;"
                 + "while(row&&i<4){var tx=row.textContent||'';"
                 + "if(tx.indexOf('成人内容过滤')>=0&&tx.length<90){row.setAttribute('data-ltv-hide','1');return;}"
-                + "row=row.parentElement;i++;}});}"
-                + "function common(){"
-                + "hideAdult();"
-                + "var logo=document.querySelector('a[aria-label=\"LibreTV 首页\"]');"
-                + "if(logo){logo.style.display='';var img=logo.querySelector('img');"
-                + "if(img){if(img.src.indexOf('data:image')!==0){img.src=logoUri;}"
-                + "img.style.width='30px';img.style.height='30px';img.style.borderRadius='8px';}}}"
-                + "var foot=document.querySelector('a[href*=\"github.com/LibreSpark\"]');"
-                + "if(foot&&foot.parentElement&&!foot.parentElement.hasAttribute('data-ltv-hide')){foot.parentElement.setAttribute('data-ltv-hide','1');}"
-                + "}"
+                + "row=row.parentElement;i++;}});}catch(e){}}"
+                + "function fixLogo(){"
+                + "try{"
+                + "var cand=document.querySelector('a[aria-label*=\"LibreTV\"]');"
+                + "if(!cand){cand=document.querySelector('header a');}"
+                + "if(!cand)return;"
+                + "var img=cand.querySelector('img');"
+                + "if(img){if(img.src.indexOf('data:image')!==0){img.src=window.__ltvLogo;}"
+                + "img.style.width='30px';img.style.height='30px';img.style.borderRadius='8px';return;}"
+                + "var host=cand.querySelector('div,span');"
+                + "if(host&&!host.querySelector('img')){"
+                + "host.innerHTML='<img src=\"'+window.__ltvLogo+'\" style=\"width:30px;height:30px;border-radius:8px\"/>';}"
+                + "}catch(e){}}"
+                + "function fixFooter(){"
+                + "try{var foot=document.querySelector('a[href*=\"github.com/LibreSpark\"]');"
+                + "if(foot&&foot.parentElement){foot.parentElement.setAttribute('data-ltv-hide','1');}}catch(e){}}"
                 + "function buildBox(){"
                 + "var box=document.createElement('div');box.setAttribute('data-ltv-about','1');"
                 + "box.style.cssText='padding:20px 16px;max-width:560px;margin:0 auto;width:100%';"
-                + "box.innerHTML='<div style=\"font-size:15px;color:#94a3b8;margin-bottom:14px\">客户端设置</div>'"
-                + "+'<div data-ltv-act=\"url\" style=\"'+rowStyle+'\"><span>服务器地址</span><span style=\"color:#94a3b8;font-size:13px\">已锁定，需密码</span></div>'"
-                + "+'<div data-ltv-act=\"update\" style=\"'+rowStyle+'\"><span>检查更新</span><span style=\"color:#94a3b8;font-size:13px\">v'+ver+'</span></div>';"
+                + "box.innerHTML='<div style=\"font-size:15px;color:#64748b;margin-bottom:14px\">客户端设置</div>'"
+                + "+'<div data-ltv-act=\"url\" style=\"'+rowStyle+'\"><span>服务器地址</span><span style=\"color:#64748b;font-size:13px\">已锁定，需密码</span></div>'"
+                + "+'<div data-ltv-act=\"update\" style=\"'+rowStyle+'\"><span>检查更新</span><span style=\"color:#64748b;font-size:13px\">v'+ver+'</span></div>';"
                 + "box.addEventListener('click',function(e){var el=e.target;"
                 + "while(el&&el!==box&&!el.getAttribute('data-ltv-act')){el=el.parentElement;}"
                 + "var a=el&&el.getAttribute?el.getAttribute('data-ltv-act'):null;if(!a)return;"
                 + "if(a==='url'){LTV.requestServerAddress();}else{LTV.checkUpdate();}});"
                 + "return box;}"
                 + "function aboutFix(){"
-                + "var main=document.querySelector('main');if(!main)return;"
+                + "try{var main=document.querySelector('main');if(!main)return;"
                 + "var box=main.querySelector('[data-ltv-about]');"
                 + "if(!box){box=buildBox();main.appendChild(box);}"
                 + "Array.prototype.forEach.call(main.children,function(c){"
-                + "if(c!==box&&!c.hasAttribute('data-ltv-hide'))c.setAttribute('data-ltv-hide','1');});"
-                + "}"
+                + "if(c!==box&&!c.hasAttribute('data-ltv-hide'))c.setAttribute('data-ltv-hide','1');});}catch(e){}}"
+                + "function route(){"
+                + "try{hideAdult();fixLogo();fixFooter();}catch(e){}"
+                + "try{if(location.pathname.indexOf('/about')>=0){aboutFix();}}catch(e){}}"
                 + "var t=null;"
-                + "function route(){common();if(location.pathname.indexOf('/about')>=0){aboutFix();}}"
-                + "var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;route();},150);});"
-                + "obs.observe(document.body,{childList:true,subtree:true});"
-                + "setInterval(route,500);"
-                + "setTimeout(route,300);route();"
-                + "}catch(e){}})();";
+                + "try{var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;route();},150);});"
+                + "obs.observe(document.body,{childList:true,subtree:true});}catch(e){}"
+                + "setInterval(route,400);"
+                + "setTimeout(route,200);route();"
+                + "})();";
         web.evaluateJavascript(js, null);
     }
 
