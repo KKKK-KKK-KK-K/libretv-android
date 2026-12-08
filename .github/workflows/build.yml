@@ -26,6 +26,12 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - name: Apply launcher icon
+        run: |
+          rm -f app/src/main/res/drawable/ic_launcher.xml
+          base64 -d tools/icon_launcher.b64 > app/src/main/res/drawable/ic_launcher.png
+          ls -l app/src/main/res/drawable/
+
       - name: Build debug APKs
         run: gradle :app:assemblePhoneDebug :app:assembleTvDebug --no-daemon --stacktrace
 
@@ -45,11 +51,12 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: LibreTV Android v1.1.0
+          tag_name: v1.2.0
+          name: LibreTV Android v1.2.0
           body: |
             自动构建产物（debug 签名，可直接安装）
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子（横屏、遥控焦点高亮、免密自动登录）
+            v1.2.0：客户端入口移到「关于」页（服务器地址需访问密码解锁）、首页搜索条置顶、内置直播源、换新图标
           files: out/*.apk
           overwrite_files: true

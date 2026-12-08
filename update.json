@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1.0",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/latest",
-  "notes": "1.1.0：登录改为原生静默登录，不再出现密码页；服务器地址与检查更新并入 LibreTV 设置面板；内置 10 个可用点播源；推荐数据源默认豆瓣；成人内容过滤默认开启并隐藏入口。"
+  "versionCode": 3,
+  "versionName": "1.2.0",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.0/LibreTV-phone.apk",
+  "notes": "1. 客户端入口移到「关于」页，服务器地址需访问密码解锁\n2. 首页搜索条置顶、去掉左上角 LOGO 与底部版本信息\n3. 内置央视卫视/港台/中国频道直播源\n4. 更换 App 图标"
 }

@@ -8,8 +8,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.View;
@@ -49,16 +47,21 @@ public class MainActivity extends Activity {
             "https://raw.githubusercontent.com/KKKK-KKK-KK-K/libretv-android/main/update.json";
 
     private static final String BUILTIN_SOURCES =
-            "\u91d1\u9e70\u8d44\u6e90|https://jyzyapi.com/provide/vod\n"
-            + "\u7ea2\u725b\u8d44\u6e90|https://www.hongniuzy2.com/api.php/provide/vod\n"
-            + "\u8c6a\u534e\u8d44\u6e90|https://hhzyapi.com/api/provide/vod\n"
-            + "\u901f\u64ad\u8d44\u6e90|https://subocj.com/api/provide/vod\n"
-            + "\u65e0\u5c3d\u8d44\u6e90|https://api.wujinapi.com/api.php/provide/vod\n"
-            + "\u9b54\u90fd\u8d44\u6e90|https://www.mdzyapi.com/api/provide/vod\n"
-            + "\u897f\u74dc\u8d44\u6e90|https://caiji.xgzyapi.com/api/provide/vod\n"
-            + "360\u8d44\u6e90|https://360zyzz.com/api/provide/vod\n"
-            + "\u5149\u901f\u8d44\u6e90|https://api.guangsuapi.com/api/provide/vod\n"
-            + "\u732b\u773c\u8d44\u6e90|https://api.maoyanapi.top/api/provide/vod";
+            "金鹰资源|https://jyzyapi.com/provide/vod\n"
+            + "红牛资源|https://www.hongniuzy2.com/api.php/provide/vod\n"
+            + "豪华资源|https://hhzyapi.com/api/provide/vod\n"
+            + "速播资源|https://subocj.com/api.php/provide/vod\n"
+            + "无尽资源|https://api.wujinapi.com/api/provide/vod\n"
+            + "魔都资源|https://www.mdzyapi.com/api/provide/vod\n"
+            + "西瓜资源|https://caiji.xgzyapi.com/api/provide/vod\n"
+            + "360资源|https://360zyzz.com/api/provide/vod\n"
+            + "光速资源|https://api.guangsuapi.com/api/provide/vod\n"
+            + "猫眼资源|https://api.maoyanapi.top/api/provide/vod";
+
+    private static final String BUILTIN_LIVE =
+            "央视卫视|https://raw.githubusercontent.com/ssili126/tv/main/itvlist.m3u\n"
+            + "港台频道|https://raw.githubusercontent.com/YueChan/Live/main/GNTV.m3u\n"
+            + "中国频道|https://iptv-org.github.io/iptv/countries/cn.m3u";
 
     private WebView web;
     private FrameLayout root;
@@ -69,7 +72,6 @@ public class MainActivity extends Activity {
     private String password;
     private long lastBackTime = 0L;
     private boolean isTv;
-    private final Handler ui = new Handler(Looper.getMainLooper());
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -106,7 +108,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " LibreTVApp/1.1");
+        s.setUserAgentString(s.getUserAgentString() + " LibreTVApp/1.2");
         if (isTv) {
             s.setUserAgentString(s.getUserAgentString() + " AndroidTV");
         }
@@ -135,7 +137,10 @@ public class MainActivity extends Activity {
                 CookieManager.getInstance().flush();
                 if (url != null && !url.startsWith("about:")) {
                     seedDefaults();
-                    patchSettingsUi();
+                    patchCommonUi();
+                    if (url.contains("/about")) {
+                        patchAboutUi();
+                    }
                     if (isTv) {
                         injectTvFocusStyle();
                     }
@@ -171,21 +176,27 @@ public class MainActivity extends Activity {
         checkUpdateIfDue();
     }
 
-    private void loginAndLoad(boolean showFailTip) {
+    private void loginAndLoad(final boolean showFailTip) {
         final String base = normalize(serverUrl);
         final String pwd = password == null ? "" : password.trim();
-        new Thread(() -> {
-            boolean ok = false;
-            if (!pwd.isEmpty()) {
-                ok = nativeLogin(base, pwd);
-            }
-            final boolean loginOk = ok;
-            runOnUiThread(() -> {
-                web.loadUrl(base + "/");
-                if (!loginOk && showFailTip) {
-                    Toast.makeText(this, "\u81ea\u52a8\u767b\u5f55\u5931\u8d25\uff0c\u8bf7\u5728\u8bbe\u7f6e\u4e2d\u6838\u5bf9\u670d\u52a1\u5668\u5730\u5740\u4e0e\u5bc6\u7801", Toast.LENGTH_LONG).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                boolean ok = false;
+                if (!pwd.isEmpty()) {
+                    ok = nativeLogin(base, pwd);
                 }
-            });
+                final boolean loginOk = ok;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        web.loadUrl(base + "/");
+                        if (!loginOk && showFailTip) {
+                            Toast.makeText(MainActivity.this, "自动登录失败，可在关于页核对地址与密码", Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
+            }
         }).start();
     }
 
@@ -265,57 +276,79 @@ public class MainActivity extends Activity {
     }
 
     private void seedDefaults() {
-        if (prefs.getBoolean("seeded_v11", false)) {
+        if (prefs.getBoolean("seeded_v12", false)) {
             return;
         }
         String js = "(function(){try{"
-                + "var raw=" + JSONObject.quote(BUILTIN_SOURCES) + ";"
-                + "var lines=raw.split('\\n');var apis=[];var keys=[];"
-                + "for(var i=0;i<lines.length;i++){var l=lines[i].trim();if(!l)continue;"
-                + "var p=l.split('|');var name=p[0];var url=p[1];var key='man_'+i;"
-                + "var detail=url.split('/').slice(0,3).join('/');"
-                + "apis.push({name:name,url:url,detail:detail,isAdult:false,key:key});keys.push(key);}"
+                + "var sraw=" + JSONObject.quote(BUILTIN_SOURCES) + ",lraw=" + JSONObject.quote(BUILTIN_LIVE) + ";"
+                + "var apis=[],keys=[],sl=sraw.split('\\n');"
+                + "for(var i=0;i<sl.length;i++){var l=sl[i].trim();if(!l)continue;var p=l.split('|');"
+                + "apis.push({name:p[0],url:p[1],detail:p[1].split('/').slice(0,3).join('/'),isAdult:false,key:'man_'+i});keys.push('man_'+i);}"
+                + "var subs=[],urls=[],ll=lraw.split('\\n');"
+                + "for(var j=0;j<ll.length;j++){var m=ll[j].trim();if(!m)continue;var q=m.split('|');"
+                + "subs.push({url:q[1],name:q[0],fromSubscriptions:[],lastSync:Date.now()});urls.push(q[1]);}"
                 + "var cur=null;try{cur=JSON.parse(localStorage.getItem('libretv-settings'));}catch(e){}"
                 + "if(!cur||!cur.state){"
                 + "localStorage.setItem('libretv-settings',JSON.stringify({state:{customAPIs:apis,selectedKeys:keys,"
-                + "subscriptions:[],liveSubscriptions:[],liveSelectedUrls:[],sourceHealth:{},qualityMap:{},"
+                + "subscriptions:[],liveSubscriptions:subs,liveSelectedUrls:urls,sourceHealth:{},qualityMap:{},"
                 + "recommendSource:'douban',recommendSourceTouched:true},version:9}));"
                 + "}else{"
                 + "if(!cur.state.customAPIs||!cur.state.customAPIs.length){cur.state.customAPIs=apis;}"
                 + "if(!cur.state.selectedKeys||!cur.state.selectedKeys.length){cur.state.selectedKeys=keys;}"
+                + "if(!cur.state.liveSubscriptions||!cur.state.liveSubscriptions.length){cur.state.liveSubscriptions=subs;}"
+                + "if(!cur.state.liveSelectedUrls||!cur.state.liveSelectedUrls.length){cur.state.liveSelectedUrls=urls;}"
                 + "if(!cur.state.recommendSource){cur.state.recommendSource='douban';cur.state.recommendSourceTouched=true;}"
                 + "localStorage.setItem('libretv-settings',JSON.stringify(cur));}"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
-        prefs.edit().putBoolean("seeded_v11", true).apply();
+        prefs.edit().putBoolean("seeded_v12", true).apply();
     }
 
-    private void patchSettingsUi() {
-        String host = normalize(serverUrl);
+    private void patchCommonUi() {
         String js = "(function(){try{"
-                + "var HOST=" + JSONObject.quote(host) + ",VER=" + JSONObject.quote(BuildConfig.APP_VERSION_NAME) + ";"
-                + "if(window.__ltvPatch)return;window.__ltvPatch=1;"
-                + "var st=document.createElement('style');st.id='ltv-css';"
-                + "st.innerHTML='[data-ltv-hide]{display:none !important;}';document.head.appendChild(st);"
-                + "var timer=null;"
+                + "if(window.__ltvCommon)return;window.__ltvCommon=1;"
+                + "var st=document.createElement('style');st.id='ltv-common-css';"
+                + "st.innerHTML='[data-ltv-hide]{display:none !important;}';"
+                + "document.head.appendChild(st);"
+                + "var t=null;"
                 + "function hideAdult(){document.querySelectorAll('[role=switch]').forEach(function(sw){"
                 + "var row=sw.parentElement,i=0;"
-                + "while(row&&i<4){var t=row.textContent||'';"
-                + "if(t.indexOf('\u6210\u4eba\u5185\u5bb9\u8fc7\u6ee4')>=0&&t.length<90){row.setAttribute('data-ltv-hide','1');return;}"
+                + "while(row&&i<4){var tx=row.textContent||'';"
+                + "if(tx.indexOf('成人内容过滤')>=0&&tx.length<90){row.setAttribute('data-ltv-hide','1');return;}"
                 + "row=row.parentElement;i++;}});}"
-                + "function patch(){hideAdult();"
-                + "var dlg=document.querySelector('[role=dialog][aria-label=\"\u8bbe\u7f6e\"]');if(!dlg)return;"
-                + "if(dlg.querySelector('[data-ltv-bar]'))return;"
-                + "var bar=document.createElement('div');bar.setAttribute('data-ltv-bar','1');"
-                + "bar.style.cssText='padding:8px 16px;border-bottom:1px solid rgba(148,163,184,.25);display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;background:rgba(34,211,238,.06)';"
-                + "bar.innerHTML='<span style=\"color:#7dd3fc\">\u5ba2\u6237\u7aef</span><button data-ltv-act=\"url\" style=\"padding:6px 10px;border-radius:8px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;font-size:12px\">\u670d\u52a1\u5668\u5730\u5740</button><button data-ltv-act=\"update\" style=\"padding:6px 10px;border-radius:8px;background:#0e7490;color:#fff;border:0;font-size:12px\">\u68c0\u67e5\u66f4\u65b0</button><span style=\"color:#64748b;margin-left:auto\">v'+VER+'</span>';"
-                + "var h=dlg.querySelector('h2');"
-                + "if(h&&h.parentElement&&h.parentElement.parentElement){h.parentElement.parentElement.insertBefore(bar,h.parentElement.nextSibling);}"
-                + "else{dlg.insertBefore(bar,dlg.firstChild);}"
-                + "bar.addEventListener('click',function(e){var a=e.target.getAttribute&&e.target.getAttribute('data-ltv-act');"
-                + "if(!a)return;try{if(a==='url'){LTV.openSettings();}else{LTV.checkUpdate();}}catch(err){}});}"
-                + "var obs=new MutationObserver(function(){if(timer)return;timer=setTimeout(function(){timer=null;patch();},120);});"
-                + "obs.observe(document.body,{childList:true,subtree:true});patch();"
+                + "function fix(){hideAdult();"
+                + "var logo=document.querySelector('a[aria-label=\"LibreTV 首页\"]');if(logo){logo.style.display='none';}"
+                + "var inp=document.querySelector('input[placeholder*=\"输入影片名称\"]');"
+                + "var hdr=document.querySelector('header');"
+                + "if(inp&&hdr){var inner=hdr.firstElementChild;var sec=inp.closest('section');var wrap=inp.parentElement?inp.parentElement.parentElement:null;"
+                + "if(wrap&&inner&&wrap.parentElement!==inner&&wrap.contains(inp)){"
+                + "wrap.style.flex='1 1 auto';wrap.style.maxWidth='none';wrap.style.margin='0';"
+                + "inner.insertBefore(wrap,inner.firstChild);if(sec)sec.style.display='none';}}"
+                + "var foot=document.querySelector('a[href*=\"github.com/LibreSpark\"]');"
+                + "if(foot&&foot.parentElement)foot.parentElement.setAttribute('data-ltv-hide','1');}"
+                + "var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;fix();},120);});"
+                + "obs.observe(document.body,{childList:true,subtree:true});fix();"
+                + "}catch(e){}})();";
+        web.evaluateJavascript(js, null);
+    }
+
+    private void patchAboutUi() {
+        String ver = BuildConfig.APP_VERSION_NAME;
+        String js = "(function(){try{"
+                + "var main=document.querySelector('main');if(!main)return;"
+                + "if(document.querySelector('[data-ltv-about]'))return;"
+                + "Array.prototype.forEach.call(main.children,function(c){"
+                + "if(!c.hasAttribute('data-ltv-about'))c.setAttribute('data-ltv-hide','1');});"
+                + "var box=document.createElement('div');box.setAttribute('data-ltv-about','1');"
+                + "box.style.cssText='padding:20px 16px;max-width:560px;margin:0 auto;width:100%';"
+                + "var row='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:rgba(148,163,184,.12);cursor:pointer;font-size:15px;color:#e2e8f0';"
+                + "box.innerHTML='<div style=\"font-size:15px;color:#94a3b8;margin-bottom:14px\">客户端设置</div>"
+                + "+ '<div data-ltv-act=\"url\" style=\"'+row+'\"><span>服务器地址</span><span style=\"color:#94a3b8;font-size:13px\">已锁定，需密码</span></div>'"
+                + "+ '<div data-ltv-act=\"update\" style=\"'+row+'\"><span>检查更新</span><span style=\"color:#94a3b8;font-size:13px\">v" + ver + "</span></div>';"
+                + "box.addEventListener('click',function(e){var el=e.target;while(el&&el!==box&&!el.getAttribute('data-ltv-act')){el=el.parentElement;}"
+                + "var a=el&&el.getAttribute?el.getAttribute('data-ltv-act'):null;if(!a)return;"
+                + "if(a==='url'){LTV.requestServerAddress();}else{LTV.checkUpdate();}});"
+                + "main.appendChild(box);"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
     }
@@ -323,19 +356,19 @@ public class MainActivity extends Activity {
     private void injectTvFocusStyle() {
         String css = "(function(){var id='libretv-tv-focus';if(document.getElementById(id))return;"
                 + "var st=document.createElement('style');st.id=id;"
-                + "st.innerHTML='*:focus{outline:3px solid #22d3ee !important;outline-offset:2px !important;}"
-                + "a:focus,button:focus{background-color:rgba(34,211,238,.15) !important;}';"
+                + "st.innerHTML='*:focus{outline:3px solid #22d3ee !important;outline-offset:2px !important;}'"
+                + "+'a:focus,button:focus{background-color:rgba(34,211,238,.15) !important;}';"
                 + "document.head.appendChild(st);})();";
         web.evaluateJavascript(css, null);
     }
 
     public class Bridge {
         @JavascriptInterface
-        public void openSettings() {
+        public void requestServerAddress() {
             runOnUiThread(new Runnable() {
                 @Override
                 public void run() {
-                    showSettings();
+                    askPassword();
                 }
             });
         }
@@ -351,6 +384,46 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void askPassword() {
+        final EditText pwd = new EditText(this);
+        pwd.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        pwd.setHint("访问密码");
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding((int) dp(20), (int) dp(10), (int) dp(20), 0);
+        box.addView(pwd);
+
+        new AlertDialog.Builder(this)
+                .setTitle("请输入访问密码")
+                .setView(box)
+                .setPositiveButton("确定", (d, w) -> {
+                    final String input = pwd.getText().toString().trim();
+                    if (input.isEmpty()) {
+                        return;
+                    }
+                    Toast.makeText(this, "校验中…", Toast.LENGTH_SHORT).show();
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            final boolean ok = nativeLogin(normalize(serverUrl), input);
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (ok) {
+                                        password = input;
+                                        prefs.edit().putString("pwd", input).apply();
+                                        showSettings();
+                                    } else {
+                                        Toast.makeText(MainActivity.this, "密码错误", Toast.LENGTH_SHORT).show();
+                                    }
+                                }
+                            });
+                        }
+                    }).start();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
     private void showSettings() {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -358,7 +431,7 @@ public class MainActivity extends Activity {
         box.setPadding(pad, pad, pad, pad);
 
         TextView t1 = new TextView(this);
-        t1.setText("\u670d\u52a1\u5668\u5730\u5740");
+        t1.setText("服务器地址");
         box.addView(t1);
 
         final EditText urlInput = new EditText(this);
@@ -367,19 +440,8 @@ public class MainActivity extends Activity {
         urlInput.setText(serverUrl);
         box.addView(urlInput);
 
-        TextView t2 = new TextView(this);
-        t2.setText("\u8bbf\u95ee\u5bc6\u7801\uff08\u81ea\u52a8\u767b\u5f55\u7528\uff09");
-        t2.setPadding(0, (int) dp(12), 0, 0);
-        box.addView(t2);
-
-        final EditText pwdInput = new EditText(this);
-        pwdInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        pwdInput.setSingleLine(true);
-        pwdInput.setText(password);
-        box.addView(pwdInput);
-
         TextView tip = new TextView(this);
-        tip.setText("\u5f53\u524d\u7248\u672c " + BuildConfig.APP_VERSION_NAME);
+        tip.setText("当前版本 " + BuildConfig.APP_VERSION_NAME);
         tip.setPadding(0, (int) dp(10), 0, 0);
         box.addView(tip);
 
@@ -387,16 +449,14 @@ public class MainActivity extends Activity {
         sv.addView(box);
 
         new AlertDialog.Builder(this)
-                .setTitle("LibreTV \u5ba2\u6237\u7aef\u8bbe\u7f6e")
+                .setTitle("服务器地址")
                 .setView(sv)
-                .setPositiveButton("\u4fdd\u5b58", (d, w) -> {
+                .setPositiveButton("保存", (d, w) -> {
                     serverUrl = normalize(urlInput.getText().toString());
-                    password = pwdInput.getText().toString().trim();
-                    prefs.edit().putString("url", serverUrl).putString("pwd", password).apply();
+                    prefs.edit().putString("url", serverUrl).apply();
                     loginAndLoad(false);
                 })
-                .setNeutralButton("\u68c0\u67e5\u66f4\u65b0", (d, w) -> checkUpdate(true))
-                .setNegativeButton("\u53d6\u6d88", null)
+                .setNegativeButton("取消", null)
                 .show();
     }
 
@@ -435,7 +495,7 @@ public class MainActivity extends Activity {
         if (isTv && (keyCode == KeyEvent.KEYCODE_MENU
                 || keyCode == KeyEvent.KEYCODE_SETTINGS
                 || keyCode == KeyEvent.KEYCODE_INFO)) {
-            showSettings();
+            askPassword();
             return true;
         }
         return super.onKeyDown(keyCode, event);
@@ -457,7 +517,7 @@ public class MainActivity extends Activity {
             return;
         }
         lastBackTime = now;
-        Toast.makeText(this, "\u518d\u6309\u4e00\u6b21\u9000\u51fa", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "再按一次退出", Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -490,9 +550,9 @@ public class MainActivity extends Activity {
         }
     }
 
-    private void checkUpdate(boolean manual) {
+    private void checkUpdate(final boolean manual) {
         if (manual) {
-            Toast.makeText(this, "\u6b63\u5728\u68c0\u67e5\u66f4\u65b0\u2026", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "正在检查更新…", Toast.LENGTH_SHORT).show();
         }
         new Thread(new Runnable() {
             @Override
@@ -500,8 +560,12 @@ public class MainActivity extends Activity {
                 final String body = httpGet(UPDATE_JSON);
                 if (body == null) {
                     if (manual) {
-                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                                "\u68c0\u67e5\u66f4\u65b0\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", Toast.LENGTH_SHORT).show());
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                Toast.makeText(MainActivity.this, "检查更新失败，请稍后再试", Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     }
                     return;
                 }
@@ -512,26 +576,40 @@ public class MainActivity extends Activity {
                     final String url = o.optString("url", "");
                     final String notes = o.optString("notes", "");
                     if (latest > BuildConfig.APP_VERSION_CODE) {
-                        runOnUiThread(() -> new AlertDialog.Builder(MainActivity.this)
-                                .setTitle("\u53d1\u73b0\u65b0\u7248\u672c " + name)
-                                .setMessage(notes + "\n\n\u662f\u5426\u524d\u5f80\u4e0b\u8f7d\uff1f")
-                                .setPositiveButton("\u53bb\u4e0b\u8f7d", (d, w) -> {
-                                    try {
-                                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                                    } catch (Exception ignored) {
-                                    }
-                                })
-                                .setNegativeButton("\u7a0d\u540e", null)
-                                .show());
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                new AlertDialog.Builder(MainActivity.this)
+                                        .setTitle("发现新版本 " + name)
+                                        .setMessage(notes + "\n\n是否前往下载？")
+                                        .setPositiveButton("去下载", (d, w) -> {
+                                            try {
+                                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                                            } catch (Exception ignored) {
+                                            }
+                                        })
+                                        .setNegativeButton("稍后", null)
+                                        .show();
+                            }
+                        });
                     } else if (manual) {
-                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                                "\u5f53\u524d\u5df2\u662f\u6700\u65b0\u7248\u672c\uff08" + BuildConfig.APP_VERSION_NAME + "\uff09",
-                                Toast.LENGTH_SHORT).show());
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                Toast.makeText(MainActivity.this,
+                                        "当前已是最新版本（" + BuildConfig.APP_VERSION_NAME + "）",
+                                        Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     }
                 } catch (Exception e) {
                     if (manual) {
-                        runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                                "\u68c0\u67e5\u66f4\u65b0\u5931\u8d25\uff0c\u8bf7\u7a0d\u540e\u518d\u8bd5", Toast.LENGTH_SHORT).show());
+                        runOnUiThread(new Runnable() {
+                            @Override
+                            public void run() {
+                                Toast.makeText(MainActivity.this, "检查更新失败，请稍后再试", Toast.LENGTH_SHORT).show();
+                            }
+                        });
                     }
                 }
             }
