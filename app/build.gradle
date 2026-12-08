@@ -7,12 +7,12 @@ android {
     compileSdk 34
 
     defaultConfig {
-        minSdk 21
+        minSdk 19
         targetSdk 34
-        versionCode 20
-        versionName "1.2.17"
-        buildConfigField "int", "APP_VERSION_CODE", "20"
-        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.17\""
+        versionCode 21
+        versionName "1.2.18"
+        buildConfigField "int", "APP_VERSION_CODE", "21"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.18\""
     }
 
     signingConfigs {
@@ -21,6 +21,9 @@ android {
             storePassword 'kankan123'
             keyAlias 'kankan'
             keyPassword 'kankan123'
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing false
         }
     }
 
