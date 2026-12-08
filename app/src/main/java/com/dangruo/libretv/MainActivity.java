@@ -22,6 +22,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -211,11 +212,11 @@ public class MainActivity extends Activity {
         lp.gravity = android.view.Gravity.CENTER;
         col.setLayoutParams(lp);
 
-        TextView mark = new TextView(this);
-        mark.setText("\u25B6");
-        mark.setTextSize(46);
-        mark.setTextColor(Color.WHITE);
-        mark.setGravity(android.view.Gravity.CENTER);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.ltv_mark);
+        int markSize = (int) dp(56);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(markSize, markSize);
+        mark.setLayoutParams(mlp);
         col.addView(mark);
 
         TextView name = new TextView(this);
@@ -223,7 +224,7 @@ public class MainActivity extends Activity {
         name.setTextSize(22);
         name.setTextColor(Color.WHITE);
         name.setGravity(android.view.Gravity.CENTER);
-        name.setPadding(0, (int) dp(8), 0, 0);
+        name.setPadding(0, (int) dp(6), 0, 0);
         col.addView(name);
 
         TextView sub = new TextView(this);
