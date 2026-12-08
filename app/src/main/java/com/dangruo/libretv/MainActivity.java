@@ -407,7 +407,7 @@ public class MainActivity extends Activity {
                 + "if(tx.length<140&&tx.indexOf('连续超时/失败')>=0){el.setAttribute('data-ltv-hide','1');"
                 + "var pa=el.parentElement;"
                 + "if(pa&&pa.childElementCount<=2&&pa.getAttribute('role')!=='dialog'){pa.setAttribute('data-ltv-hide','1');}"
-                + "}}}catch(e){}}"
+                + "}}}}catch(e){}}"
                 + "function fixLogo(){"
                 + "try{"
                 + "var cand=document.querySelector('a[aria-label*=\"LibreTV\"]');"

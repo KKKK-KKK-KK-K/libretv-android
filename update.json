@@ -1,6 +1,6 @@
 {
-  "versionCode": 14,
-  "versionName": "1.2.11",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.11/LibreTV-phone.apk",
-  "notes": "1. 修复 1.2.10 注入脚本语法错误导致 logo/间距/关于页失效的问题\n2. 保留隐藏资源超时提示"
+  "versionCode": 15,
+  "versionName": "1.2.12",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.12/LibreTV-phone.apk",
+  "notes": "1. 修复���入脚本括号缺失（1.2.10/1.2.11 样式回退）\n2. 隐藏资源超时提示"
 }
