@@ -5,12 +5,16 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.method.ScrollingMovementMethod;
+import android.util.LruCache;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -34,7 +38,17 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.VideoView;
+
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MimeTypes;
+import androidx.media3.common.Player;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+import androidx.media3.ui.PlayerView;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -55,13 +69,14 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
+@UnstableApi
 public class MainActivity extends Activity {
 
     private static final String DEFAULT_URL = "http://nas.dangruo.com:18080";
     private static final String DEFAULT_PWD = "qq159632qq";
-    private static final String UPDATE_JSON =
-            "https://raw.githubusercontent.com/KKKK-KKK-KK-K/libretv-android/main/update.json";
 
     private static final String BUILTIN_SOURCES =
             "金鹰资源|https://jyzyapi.com/provide/vod\n"
@@ -92,7 +107,9 @@ public class MainActivity extends Activity {
 
     private ListView tvList;
     private TextView tvStatus;
-    private VideoView tvVideo;
+    private LinearLayout tvPlayerBox;
+    private PlayerView tvPlayerView;
+    private ExoPlayer tvPlayer;
     private EditText tvInput;
     private final ArrayList<TvItem> tvItems = new ArrayList<TvItem>();
     private ArrayAdapter<TvItem> tvAdapter;
@@ -100,25 +117,35 @@ public class MainActivity extends Activity {
     private String tvApiUrl = "";
     private int tvPage = 1;
     private String tvKeyword = "";
-    private boolean tvLoading = false;
+    private volatile boolean tvLoading = false;
+    private String tvCurrentUrl = "";
+    private String tvCurrentTitle = "";
+    private int tvRetry = 0;
+
+    private static final ExecutorService IMG_POOL = Executors.newFixedThreadPool(3);
+    private static final LruCache<String, Bitmap> IMG_CACHE = new LruCache<String, Bitmap>(48) {
+        @Override
+        protected int sizeOf(String key, Bitmap value) {
+            return 1;
+        }
+    };
 
     private static class TvItem {
         String name;
         String remark;
         String id;
+        String pic;
 
-        TvItem(String n, String r, String i) {
+        TvItem(String n, String r, String i, String p) {
             name = n == null ? "" : n;
             remark = r == null ? "" : r;
             id = i == null ? "" : i;
+            pic = p == null ? "" : p;
         }
 
         @Override
         public String toString() {
-            if (remark.isEmpty()) {
-                return name;
-            }
-            return name + "   " + remark;
+            return name;
         }
     }
 
@@ -295,7 +322,7 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding((int) dp(24), (int) dp(14), (int) dp(24), (int) dp(14));
+        bar.setPadding((int) dp(24), (int) dp(12), (int) dp(24), (int) dp(12));
         bar.setBackgroundColor(0xFFF1F5F9);
         page.addView(bar, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -318,6 +345,7 @@ public class MainActivity extends Activity {
 
         Button search = new Button(this);
         search.setText("搜索");
+        search.setFocusable(true);
         search.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -330,6 +358,7 @@ public class MainActivity extends Activity {
 
         Button more = new Button(this);
         more.setText("换一批");
+        more.setFocusable(true);
         more.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -342,7 +371,7 @@ public class MainActivity extends Activity {
         tvStatus = new TextView(this);
         tvStatus.setTextSize(13);
         tvStatus.setTextColor(0xFF64748B);
-        tvStatus.setPadding((int) dp(28), (int) dp(10), (int) dp(28), (int) dp(10));
+        tvStatus.setPadding((int) dp(28), (int) dp(8), (int) dp(28), (int) dp(8));
         tvStatus.setText("正在加载…");
         page.addView(tvStatus, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -350,6 +379,8 @@ public class MainActivity extends Activity {
         tvList = new ListView(this);
         tvList.setDividerHeight(0);
         tvList.setBackgroundColor(Color.WHITE);
+        tvList.setSelector(new ColorDrawable(0x22E60012));
+        tvList.setDrawSelectorOnTop(false);
         tvList.setOnItemClickListener(new android.widget.AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(android.widget.AdapterView<?> parent, View view, int position, long id) {
@@ -364,16 +395,13 @@ public class MainActivity extends Activity {
         tvAdapter = new ArrayAdapter<TvItem>(this, android.R.layout.simple_list_item_1, tvItems) {
             @Override
             public View getView(int position, View convertView, ViewGroup parent) {
-                TextView row;
-                if (convertView instanceof TextView) {
-                    row = (TextView) convertView;
+                LinearLayout row;
+                if (convertView instanceof LinearLayout && convertView.getChildCount() == 2) {
+                    row = (LinearLayout) convertView;
                 } else {
-                    row = new TextView(MainActivity.this);
-                    row.setTextSize(19);
-                    row.setTextColor(0xFF0F172A);
-                    row.setPadding((int) dp(28), (int) dp(18), (int) dp(28), (int) dp(18));
+                    row = buildRow();
                 }
-                row.setText(tvItems.get(position).toString());
+                bindRow(row, getItem(position));
                 return row;
             }
         };
@@ -386,6 +414,114 @@ public class MainActivity extends Activity {
         if (crash != null && crash.length() > 0) {
             prefs.edit().remove("last_crash").apply();
             showFatal("上次启动异常退出", crash);
+        }
+    }
+
+    private LinearLayout buildRow() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding((int) dp(28), (int) dp(10), (int) dp(28), (int) dp(10));
+        row.setBackgroundColor(Color.TRANSPARENT);
+
+        ImageView poster = new ImageView(this);
+        poster.setLayoutParams(new LinearLayout.LayoutParams((int) dp(54), (int) dp(76)));
+        poster.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0xFFE2E8F0);
+        poster.setTag("ltv-poster");
+        row.addView(poster);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding((int) dp(16), 0, 0, 0);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView name = new TextView(this);
+        name.setTextSize(19);
+        name.setTextColor(0xFF0F172A);
+        name.setMaxLines(1);
+        col.addView(name);
+
+        TextView remark = new TextView(this);
+        remark.setTextSize(13);
+        remark.setTextColor(0xFF64748B);
+        remark.setPadding(0, (int) dp(4), 0, 0);
+        remark.setMaxLines(1);
+        col.addView(remark);
+
+        return row;
+    }
+
+    private void bindRow(LinearLayout row, TvItem item) {
+        ImageView poster = (ImageView) row.getChildAt(0);
+        LinearLayout col = (LinearLayout) row.getChildAt(1);
+        ((TextView) col.getChildAt(0)).setText(item.name);
+        ((TextView) col.getChildAt(1)).setText(item.remark);
+        poster.setImageBitmap(null);
+        poster.setTag("ltv-poster:" + item.pic);
+        loadPoster(poster, item.pic);
+    }
+
+    private void loadPoster(ImageView view, final String url) {
+        if (url == null || url.length() == 0) {
+            return;
+        }
+        Bitmap cached = IMG_CACHE.get(url);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        IMG_POOL.execute(new Runnable() {
+            @Override
+            public void run() {
+                Bitmap bm = fetchBitmap(url);
+                if (bm == null) {
+                    return;
+                }
+                IMG_CACHE.put(url, bm);
+                final Bitmap fb = bm;
+                final String fu = url;
+                final ImageView v = view;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (v.getTag() != null && ("ltv-poster:" + fu).equals(v.getTag())) {
+                            v.setImageBitmap(fb);
+                        }
+                    }
+                });
+            }
+        });
+    }
+
+    private Bitmap fetchBitmap(String target) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(target).openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0 Kankan/" + BuildConfig.APP_VERSION_NAME);
+            if (conn.getResponseCode() != 200) {
+                return null;
+            }
+            InputStream in = conn.getInputStream();
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                bos.write(buf, 0, n);
+            }
+            in.close();
+            byte[] data = bos.toByteArray();
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            o.inSampleSize = 2;
+            return BitmapFactory.decodeByteArray(data, 0, data.length, o);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) {
+                conn.disconnect();
+            }
         }
     }
 
@@ -451,7 +587,8 @@ public class MainActivity extends Activity {
                         tvItems.clear();
                         tvItems.addAll(res);
                         tvAdapter.notifyDataSetChanged();
-                        tvStatus.setText("源：" + fName + "　共 " + res.size() + " 条　第 " + page + " 页");
+                        tvList.setSelection(0);
+                        tvStatus.setText("源：" + fName + "　共 " + res.size() + " 条　第 " + page + " 页　按菜单键换源");
                         tvList.requestFocus();
                     }
                 });
@@ -478,10 +615,11 @@ public class MainActivity extends Activity {
                 String name = it.optString("vod_name", "");
                 String remark = it.optString("vod_remarks", "");
                 String id = it.optString("vod_id", "");
+                String pic = it.optString("vod_pic", "");
                 if (name.length() == 0) {
                     continue;
                 }
-                items.add(new TvItem(name, remark, id));
+                items.add(new TvItem(name, remark, id, pic));
             }
             return items;
         } catch (Exception e) {
@@ -498,15 +636,17 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                ArrayList<String> urls = new ArrayList<String>();
+                ArrayList<String> names = new ArrayList<String>();
+                String intro = "";
                 String body = httpGetSmart(tvApiUrl + "?ac=detail&ids=" + item.id);
-                final ArrayList<String> epNames = new ArrayList<String>();
-                final ArrayList<String> epUrls = new ArrayList<String>();
                 try {
                     JSONObject o = new JSONObject(body == null ? "{}" : body);
                     JSONArray arr = o.optJSONArray("list");
                     if (arr != null && arr.length() > 0) {
                         JSONObject vod = arr.optJSONObject(0);
                         if (vod != null) {
+                            intro = vod.optString("vod_content", "");
                             String play = vod.optString("vod_play_url", "");
                             String[] eps = play.split("#");
                             for (String e : eps) {
@@ -521,85 +661,200 @@ public class MainActivity extends Activity {
                                     u = e;
                                 }
                                 if (u.startsWith("http")) {
-                                    epNames.add(n);
-                                    epUrls.add(u);
+                                    names.add(n);
+                                    urls.add(u);
                                 }
                             }
                         }
                     }
                 } catch (Exception ignored) {
                 }
+                final ArrayList<String> fu = urls;
+                final ArrayList<String> fn = names;
+                final String fIntro = intro;
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        if (epUrls.isEmpty()) {
+                        if (fu.isEmpty()) {
                             tvStatus.setText("这个源没有给出播放地址，按菜单键换一个源试试");
                             return;
                         }
-                        tvStatus.setText("源：" + tvApiName + "　" + item.name + "　" + epUrls.size() + " 集");
-                        if (epUrls.size() == 1) {
-                            tvPlay(epUrls.get(0), item.name);
-                            return;
-                        }
-                        String[] labels = new String[epNames.size()];
-                        for (int i = 0; i < epNames.size(); i++) {
-                            labels[i] = epNames.get(i);
-                        }
-                        new AlertDialog.Builder(MainActivity.this)
-                                .setTitle(item.name)
-                                .setItems(labels, (d, which) -> tvPlay(epUrls.get(which), item.name))
-                                .setNegativeButton("取消", null)
-                                .show();
+                        tvStatus.setText("源：" + tvApiName + "　" + item.name + "　" + fu.size() + " 集");
+                        showDetailDialog(item, fIntro, fn, fu);
                     }
                 });
             }
         }).start();
     }
 
+    private void showDetailDialog(final TvItem item, String intro,
+                                  final ArrayList<String> epNames, final ArrayList<String> epUrls) {
+        ScrollView sv = new ScrollView(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) dp(22), (int) dp(12), (int) dp(22), (int) dp(8));
+        sv.addView(box);
+
+        TextView title = new TextView(this);
+        title.setText(item.name + (item.remark.isEmpty() ? "" : "　" + item.remark));
+        title.setTextSize(20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setTextColor(0xFF0F172A);
+        box.addView(title);
+
+        if (intro != null && intro.trim().length() > 0) {
+            TextView desc = new TextView(this);
+            desc.setText(intro.trim());
+            desc.setTextSize(13);
+            desc.setTextColor(0xFF475569);
+            desc.setPadding(0, (int) dp(8), 0, (int) dp(6));
+            desc.setMaxLines(5);
+            box.addView(desc);
+        }
+
+        final String[] labels = new String[epNames.size()];
+        for (int i = 0; i < epNames.size(); i++) {
+            labels[i] = (i + 1) + ". " + epNames.get(i);
+        }
+
+        new AlertDialog.Builder(this)
+                .setView(sv)
+                .setPositiveButton("选集", (d, w) -> {
+                    new AlertDialog.Builder(MainActivity.this)
+                            .setTitle(item.name + " · 选集")
+                            .setItems(labels, (dd, which) -> tvPlay(epUrls.get(which), item.name))
+                            .setNegativeButton("取消", null)
+                            .show();
+                })
+                .setNegativeButton("播放第一集", (d, w) -> tvPlay(epUrls.get(0), item.name))
+                .setNeutralButton("关闭", null)
+                .show();
+    }
+
     private void tvPlay(String url, String title) {
-        try {
-            if (tvVideo == null) {
-                tvVideo = new VideoView(this);
-                tvVideo.setBackgroundColor(Color.BLACK);
-            }
-            tvVideo.setLayoutParams(new FrameLayout.LayoutParams(
+        tvCloseVideo(false);
+        tvCurrentUrl = url;
+        tvCurrentTitle = title;
+        tvRetry = 0;
+
+        if (tvPlayerBox == null) {
+            tvPlayerBox = new LinearLayout(this);
+            tvPlayerBox.setOrientation(LinearLayout.VERTICAL);
+            tvPlayerBox.setBackgroundColor(Color.BLACK);
+            tvPlayerView = new PlayerView(this);
+            tvPlayerView.setUseController(true);
+            tvPlayerView.setShowNextButton(false);
+            tvPlayerView.setShowPreviousButton(false);
+            tvPlayerBox.addView(tvPlayerView, new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            tvVideo.setOnPreparedListener(mp -> tvVideo.start());
-            tvVideo.setOnErrorListener((mp, what, extra) -> {
-                Toast.makeText(MainActivity.this,
-                        "播放失败（设备可能不支持该格式），可按菜单键换源",
-                        Toast.LENGTH_LONG).show();
-                tvCloseVideo();
-                return true;
-            });
-            tvVideo.setVideoURI(Uri.parse(url));
-            if (tvVideo.getParent() == null) {
-                root.addView(tvVideo);
-            }
-            tvVideo.setVisibility(View.VISIBLE);
-            tvVideo.requestFocus();
+            root.addView(tvPlayerBox, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        tvPlayerBox.setVisibility(View.VISIBLE);
+        tvPlayerBox.requestFocus();
+
+        buildPlayer();
+        tvPlayerView.setPlayer(tvPlayer);
+        tvPlayer.setMediaItem(buildMediaItem(url));
+        tvPlayer.setPlayWhenReady(true);
+        tvPlayer.prepare();
+        Toast.makeText(this, "正在播放：" + title, Toast.LENGTH_SHORT).show();
+    }
+
+    private MediaItem buildMediaItem(String url) {
+        MediaItem.Builder b = new MediaItem.Builder().setUri(url);
+        String low = url.toLowerCase(Locale.US);
+        if (low.contains(".m3u8") || low.contains("playlist") || low.contains("index.php")) {
+            b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        } else if (!low.matches(".*\\.(mp4|flv|mkv|ts|mov)(\\?.*)?$")) {
+            b.setMimeType(MimeTypes.APPLICATION_M3U8);
+        }
+        return b.build();
+    }
+
+    private void buildPlayer() {
+        if (tvPlayer != null) {
             try {
-                tvVideo.start();
+                tvPlayer.stop();
+                tvPlayer.release();
             } catch (Exception ignored) {
             }
-            Toast.makeText(this, "正在播放：" + title, Toast.LENGTH_SHORT).show();
-        } catch (Throwable t) {
-            Toast.makeText(this, "播放器启动失败", Toast.LENGTH_LONG).show();
+            tvPlayer = null;
         }
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setUserAgent("Mozilla/5.0 Kankan/" + BuildConfig.APP_VERSION_NAME)
+                .setConnectTimeoutMs(15000)
+                .setReadTimeoutMs(20000)
+                .setAllowCrossProtocolRedirects(true);
+
+        DefaultLoadControl load = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(20000, 60000, 1500, 3000)
+                .build();
+
+        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this)
+                .setEnableDecoderFallback(true);
+
+        tvPlayer = new ExoPlayer.Builder(this)
+                .setLoadControl(load)
+                .setRenderersFactory(renderers)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(http))
+                .build();
+
+        tvPlayer.addListener(new Player.Listener() {
+            @Override
+            public void onPlaybackStateChanged(int state) {
+                if (state == Player.STATE_ENDED) {
+                    tvStatus.setText("播放结束：" + tvCurrentTitle + "　按返回键回列表");
+                }
+            }
+
+            @Override
+            public void onPlayerError(androidx.media3.common.PlaybackException error) {
+                String msg = error == null ? "" : (error.getErrorCodeName() + " " + error.getMessage());
+                if (tvRetry < 2 && tvCurrentUrl.length() > 0) {
+                    tvRetry++;
+                    Toast.makeText(MainActivity.this,
+                            "播放出错，正在重试 " + tvRetry + "/2", Toast.LENGTH_SHORT).show();
+                    tvPlayer.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                tvPlayer.setMediaItem(buildMediaItem(tvCurrentUrl));
+                                tvPlayer.prepare();
+                                tvPlayer.setPlayWhenReady(true);
+                            } catch (Exception ignored) {
+                            }
+                        }
+                    }, 800);
+                    return;
+                }
+                tvStatus.setText("播放失败：" + msg);
+                Toast.makeText(MainActivity.this,
+                        "这个源播不了，按返回键回列表后换一个源", Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void tvCloseVideo() {
-        if (tvVideo != null) {
+        tvCloseVideo(true);
+    }
+
+    private void tvCloseVideo(boolean focusList) {
+        if (tvPlayer != null) {
             try {
-                tvVideo.stopPlayback();
+                tvPlayer.stop();
+                tvPlayer.release();
             } catch (Exception ignored) {
             }
-            try {
-                root.removeView(tvVideo);
-            } catch (Exception ignored) {
-            }
+            tvPlayer = null;
         }
-        if (tvList != null) {
+        if (tvPlayerView != null) {
+            tvPlayerView.setPlayer(null);
+        }
+        if (tvPlayerBox != null) {
+            tvPlayerBox.setVisibility(View.GONE);
+        }
+        if (focusList && tvList != null) {
             tvList.requestFocus();
         }
     }
@@ -1045,7 +1300,6 @@ public class MainActivity extends Activity {
                 + "window.__ltvLogo='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
                 + "}catch(e){}"
                 + "var ver=" + JSONObject.quote(BuildConfig.APP_VERSION_NAME) + ";"
-                + "var rowStyle='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:#f1f5f9;cursor:pointer;font-size:15px;color:#0f172a;border:1px solid #e2e8f0';"
                 + "function hideAdult(){"
                 + "try{Array.prototype.forEach.call(document.querySelectorAll('[role=switch]'),function(sw){"
                 + "var row=sw.parentElement,i=0;"
@@ -1240,7 +1494,7 @@ public class MainActivity extends Activity {
     @Override
     public void onBackPressed() {
         if (isTv) {
-            if (tvVideo != null && tvVideo.getParent() != null) {
+            if (tvPlayerBox != null && tvPlayerBox.getVisibility() == View.VISIBLE) {
                 tvCloseVideo();
                 return;
             }
@@ -1283,8 +1537,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
-        if (tvVideo != null && tvVideo.isPlaying()) {
-            tvVideo.pause();
+        if (tvPlayer != null) {
+            tvPlayer.pause();
         }
         if (web != null) {
             web.onPause();
@@ -1302,11 +1556,12 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (tvVideo != null) {
+        if (tvPlayer != null) {
             try {
-                tvVideo.stopPlayback();
+                tvPlayer.release();
             } catch (Exception ignored) {
             }
+            tvPlayer = null;
         }
         if (web != null) {
             web.loadUrl("about:blank");
@@ -1330,7 +1585,7 @@ public class MainActivity extends Activity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final String body = httpGet(UPDATE_JSON);
+                final String body = httpGet("https://raw.githubusercontent.com/KKKK-KKK-KK-K/libretv-android/main/update.json");
                 if (body == null) {
                     if (manual) {
                         runOnUiThread(new Runnable() {
@@ -1344,31 +1599,38 @@ public class MainActivity extends Activity {
                 }
                 try {
                     JSONObject o = new JSONObject(body);
-                    final int latest = o.optInt("versionCode", BuildConfig.APP_VERSION_CODE);
                     final String name = o.optString("versionName", "");
-                    final String url = o.optString("url", "");
-                    final String notes = o.optString("notes", "");
-                    if (latest > BuildConfig.APP_VERSION_CODE) {
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                new AlertDialog.Builder(MainActivity.this)
-                                        .setTitle("发现新版本 " + name)
-                                        .setMessage(notes)
-                                        .setPositiveButton("知道了", null)
-                                        .show();
-                            }
-                        });
-                    } else if (manual) {
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                Toast.makeText(MainActivity.this,
-                                        "当前已是最新版本（" + BuildConfig.APP_VERSION_NAME + "）",
-                                        Toast.LENGTH_SHORT).show();
-                            }
-                        });
+                    if (o.optInt("versionCode", BuildConfig.APP_VERSION_CODE) <= BuildConfig.APP_VERSION_CODE) {
+                        if (manual) {
+                            runOnUiThread(new Runnable() {
+                                @Override
+                                public void run() {
+                                    Toast.makeText(MainActivity.this,
+                                            "当前已是最新版本（" + BuildConfig.APP_VERSION_NAME + "）",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                            });
+                        }
+                        return;
                     }
+                    final String notes = o.optString("notes", "");
+                    String base = o.optString("url", "");
+                    if (isTv && base.contains("LibreTV-phone")) {
+                        base = base.replace("LibreTV-phone", "LibreTV-tv");
+                    }
+                    final String dlUrl = base;
+                    final String fileName = (isTv ? "看看-电视版-v" : "看看-手机版-v") + name + ".apk";
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            new AlertDialog.Builder(MainActivity.this)
+                                    .setTitle("发现新版本 " + name)
+                                    .setMessage(notes + "\n\n是否下载安装？")
+                                    .setPositiveButton("下载", (d, w) -> startDownload(dlUrl, fileName))
+                                    .setNegativeButton("稍后", null)
+                                    .show();
+                        }
+                    });
                 } catch (Exception e) {
                     if (manual) {
                         runOnUiThread(new Runnable() {
