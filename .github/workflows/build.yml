@@ -35,8 +35,8 @@ jobs:
       - name: Collect APKs
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/LibreTV-phone.apk
-          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/LibreTV-tv.apk
+          cp app/build/outputs/apk/phone/debug/app-phone-debug.apk out/看看-手机版-v1.2.9.apk
+          cp app/build/outputs/apk/tv/debug/app-tv-debug.apk out/看看-电视版-v1.2.9.apk
           ls -lh out
 
       - name: Upload artifacts
@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.8
-          name: 看看 Android v1.2.8
+          tag_name: v1.2.9
+          name: 看看 Android v1.2.9
           body: |
-            - LibreTV-phone.apk：手机 / 平板
-            - LibreTV-tv.apk：电视 / 盒子
-            v1.2.8：修复侧滑返回与启动白屏；设置弹窗内返回只关弹窗；加载失败有提示；搜索框上方空白压缩
+            - 看看-手机版-v1.2.9.apk：手机 / 平板
+            - 看看-电视版-v1.2.9.apk：电视 / 盒子
+            v1.2.9：搜索框仅压缩上方空白；更新包按看看-手机版/电视版-v1.2.9.apk 命名
           files: out/*.apk
           overwrite_files: true

@@ -1,6 +1,6 @@
 {
-  "versionCode": 11,
-  "versionName": "1.2.8",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.8/LibreTV-phone.apk",
-  "notes": "1. 修复侧滑返回与启动白屏（去掉预热留下的 about:blank 历史页）\n2. 打开设置时侧滑返回只关弹窗，不再白屏\n3. 加载失败时隐藏启动画面并提示，不再白屏\n4. 搜索框上方空白压缩"
+  "versionCode": 12,
+  "versionName": "1.2.9",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.9/%E7%9C%8B%E7%9C%8B-%E6%89%8B%E6%9C%BA%E7%89%88-v1.2.9.apk",
+  "notes": "1. 搜索框上方空白压缩，下方间距保持原样\n2. 更新下载的安装包改为按「看看-手机版/电视版-v版本号.apk」命名\n3. 修复侧滑返回与启动白屏"
 }

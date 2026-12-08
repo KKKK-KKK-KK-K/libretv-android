@@ -421,9 +421,9 @@ public class MainActivity extends Activity {
                 + "function fixSpacing(){"
                 + "try{var si=document.querySelector('input[placeholder*=\"输入影片名称\"]');if(!si)return;"
                 + "var sec=si.closest('section');if(!sec)return;"
-                + "Array.prototype.forEach.call(sec.children,function(c){if(c.contains(si))return;"
-                + "if((c.textContent||'').trim().length<24){c.setAttribute('data-ltv-hide','1');}});"
-                + "sec.style.paddingTop='0px';sec.style.marginTop='0px';sec.style.marginBottom='6px';sec.style.paddingBottom='0px';"
+                + "var kids=Array.prototype.slice.call(sec.children),idx=-1;for(var i=0;i<kids.length;i++){if(kids[i].contains(si)){idx=i;break;}}"
+                + "for(var j=0;j<idx;j++){if((kids[j].textContent||'').trim().length<24){kids[j].setAttribute('data-ltv-hide','1');}}"
+                + "sec.style.paddingTop='0px';sec.style.marginTop='0px';"
                 + "}catch(e){}}"
                 + "function hideSourceTab(){"
                 + "try{var dlg=document.querySelector('[role=dialog]');if(!dlg)return;"
@@ -735,10 +735,7 @@ public class MainActivity extends Activity {
                                         .setTitle("发现新版本 " + name)
                                         .setMessage(notes + "\n\n是否前往下载？")
                                         .setPositiveButton("去下载", (d, w) -> {
-                                            try {
-                                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                                            } catch (Exception ignored) {
-                                            }
+                                            startDownload(url, "看看-手机版-v" + name + ".apk");
                                         })
                                         .setNegativeButton("稍后", null)
                                         .show();
@@ -766,6 +763,29 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    private void startDownload(String url, String fileName) {
+        try {
+            android.app.DownloadManager dm =
+                    (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            android.app.DownloadManager.Request req =
+                    new android.app.DownloadManager.Request(Uri.parse(url));
+            req.setTitle(fileName);
+            req.setDescription("看看 " + BuildConfig.APP_VERSION_NAME);
+            req.setMimeType("application/vnd.android.package-archive");
+            req.setNotificationVisibility(
+                    android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalPublicDir(
+                    android.os.Environment.DIRECTORY_DOWNLOADS, fileName);
+            dm.enqueue(req);
+            Toast.makeText(this, "正在后台下载 " + fileName + "，完成后在通知栏点击安装", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     private String httpGet(String target) {
