@@ -20,9 +20,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Show preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          ls "$ANDROID_HOME/platforms" || true
+          ls "$ANDROID_HOME/build-tools" || true
       - uses: android-actions/setup-android@v3
       - name: Install SDK 35
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" > /dev/null
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" 2>&1 | tail -n 20
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
@@ -37,7 +44,9 @@ jobs:
         env:
           ANDROID_KEYSTORE_FILE: /tmp/keystore.jks
           ANDROID_KEYSTORE_PASSWORD: kankan123
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease --no-daemon --stacktrace 2>&1 | tee /tmp/build.log | tail -n 300
       - name: Collect APK
         run: |
           mkdir -p out
@@ -53,3 +62,12 @@ jobs:
             - 遥控器操作，Media3/ExoPlayer 播放内核，不依赖 WebView
           files: out/*.apk
           overwrite_files: true
+      - name: Publish build log on failure
+        if: failure()
+        run: |
+          mkdir -p diag
+          { echo "== build.gradle =="; sed -n '1,60p' /tmp/up/android/app/build.gradle 2>/dev/null;
+            echo "== build log tail =="; tail -n 600 /tmp/build.log 2>/dev/null; } > diag/fail.txt
+          git config user.email "ci@local" && git config user.name "ci"
+          git add -f diag/fail.txt && git commit -m "ci: build diagnostics" || true
+          git push origin HEAD:main || true
