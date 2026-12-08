@@ -1,6 +1,6 @@
 {
-  "versionCode": 25,
-  "versionName": "1.2.22",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.22/LibreTV-phone.apk",
-  "notes": "电视版改为原生界面，不再依赖网页内核，可在旧系统投影仪上运行"
+  "versionCode": 26,
+  "versionName": "1.2.23",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.23/LibreTV-phone.apk",
+  "notes": "电视版换成 Media3/ExoPlayer 播放内核（参考开源 DpadTV），HLS 直连、硬解失败自动兑底，支持跨协议跳转"
 }

@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.22
-          name: 看看 Android v1.2.22
+          tag_name: v1.2.23
+          name: 看看 Android v1.2.23
           body: |
-            - LibreTV-phone.apk = 看看-手机版-v1.2.22.apk（手机 / 平板）
-            - LibreTV-tv.apk = 看看-电视版-v1.2.22.apk（电视 / 盒子，原生界面）
-            v1.2.22：电视版改为原生界面，不再依赖 WebView
+            - LibreTV-phone.apk = 看看-手机版-v1.2.23.apk（手机 / 平板）
+            - LibreTV-tv.apk = 看看-电视版-v1.2.23.apk（电视 / 盒子，原生界面 + ExoPlayer）
+            v1.2.23：电视版改用 Media3/ExoPlayer 播放内核，HLS 直连、硬解失败自动兑底
           files: out/*.apk
           overwrite_files: true
