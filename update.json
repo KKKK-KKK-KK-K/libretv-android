@@ -1,6 +1,6 @@
 {
-  "versionCode": 20,
-  "versionName": "1.2.17",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.17/LibreTV-phone.apk",
-  "notes": "1. 启动画面副标题改为“正在加载”\n2. 其余保持上一版"
+  "versionCode": 21,
+  "versionName": "1.2.18",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.18/LibreTV-phone.apk",
+  "notes": "1. 降低最低系统要求到 Android 4.4，兼容老电视盒子\n2. 签名同时包含 v1/v2，避免部分电视报不支持此格式\n3. 启动画面副标题为正在加载"
 }
