@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.14
-          name: 看看 Android v1.2.14
+          tag_name: v1.2.15
+          name: 看看 Android v1.2.15
           body: |
-            - LibreTV-phone.apk = 看看-手机版-v1.2.14.apk（手机 / 平板）
-            - LibreTV-tv.apk = 看看-电视版-v1.2.14.apk（电视 / 盒子）
-            v1.2.14：修复注入脚本括号错误导致的样式回退，并隐藏资源超时提示
+            - LibreTV-phone.apk = 看看-手机版-v1.2.15.apk（手机 / 平板）
+            - LibreTV-tv.apk = 看看-电视版-v1.2.15.apk（电视 / 盒子）
+            v1.2.15：修复启动白屏
           files: out/*.apk
           overwrite_files: true

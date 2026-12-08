@@ -1,6 +1,6 @@
 {
-  "versionCode": 17,
-  "versionName": "1.2.14",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.14/LibreTV-phone.apk",
-  "notes": "1. 修复注入脚本括号错误（解决 1.2.10/1.2.11/1.2.12/1.2.13 样式回退）\n2. 隐藏资源超时浮动提示\n3. 搜索框下方间距不再修改"
+  "versionCode": 18,
+  "versionName": "1.2.15",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.15/LibreTV-phone.apk",
+  "notes": "1. 启动不再白屏：红色启动画面置于页面之上，一直显示到首页加载完成\n2. 保留样式修复与超时提示隐藏"
 }
