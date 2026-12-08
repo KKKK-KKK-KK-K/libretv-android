@@ -15,6 +15,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -34,9 +35,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -76,6 +80,9 @@ public class MainActivity extends Activity {
     private boolean isTv;
     private View splash;
     private boolean splashHidden = false;
+    private boolean contentOk = false;
+    private boolean diagShowing = false;
+    private AlertDialog diagDlg;
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     @Override
@@ -149,12 +156,25 @@ public class MainActivity extends Activity {
                     if (isTv) {
                         injectTvFocusStyle();
                     }
+                    contentOk = false;
                     web.postDelayed(new Runnable() {
                         @Override
                         public void run() {
-                            hideSplash();
+                            probeContent(false);
                         }
-                    }, 260);
+                    }, 1500);
+                    web.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            probeContent(false);
+                        }
+                    }, 4000);
+                    web.postDelayed(new Runnable() {
+                        @Override
+                        public void run() {
+                            probeContent(true);
+                        }
+                    }, 9000);
                 }
                 web.requestFocus();
             }
@@ -162,13 +182,14 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
                 hideSplash();
-                Toast.makeText(MainActivity.this, "页面加载失败：可在关于页核对服务器地址", Toast.LENGTH_LONG).show();
+                showDiag("加载失败 " + errorCode + (description == null ? "" : " " + description));
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, android.webkit.WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
                     hideSplash();
+                    showDiag("加载失败");
                 }
             }
         });
@@ -254,6 +275,157 @@ public class MainActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    private void probeContent(final boolean last) {
+        if (contentOk || diagShowing) {
+            return;
+        }
+        final String js = "(function(){try{var b=document.body;var t=b?(b.innerText||''):'';"
+                + "return String(t.trim().length);}catch(e){return '0';}})();";
+        try {
+            web.evaluateJavascript(js, new ValueCallback<String>() {
+                @Override
+                public void onReceiveValue(String value) {
+                    int len = 0;
+                    if (value != null) {
+                        try {
+                            len = Integer.parseInt(value.replace("\"", "").replace("\n", "").trim());
+                        } catch (Exception ignored) {
+                        }
+                    }
+                    if (len > 20) {
+                        contentOk = true;
+                        hideDiag();
+                        hideSplash();
+                    } else if (last) {
+                        hideSplash();
+                        showDiag("页面加载完成但没有内容");
+                    }
+                }
+            });
+        } catch (Exception e) {
+            if (last) {
+                hideSplash();
+                showDiag("脚本执行失败");
+            }
+        }
+    }
+
+    private void hideDiag() {
+        diagShowing = false;
+        if (diagDlg != null && diagDlg.isShowing()) {
+            try {
+                diagDlg.dismiss();
+            } catch (Exception ignored) {
+            }
+        }
+        diagDlg = null;
+    }
+
+    private void showDiag(String reason) {
+        if (diagShowing) {
+            return;
+        }
+        diagShowing = true;
+        final String base = normalize(serverUrl);
+        String host = null;
+        try {
+            host = Uri.parse(base).getHost();
+        } catch (Exception ignored) {
+        }
+        final String hostName = (host == null || host.isEmpty()) ? "nas.dangruo.com" : host;
+
+        final TextView info = new TextView(this);
+        info.setTextSize(13);
+        info.setPadding((int) dp(20), (int) dp(12), (int) dp(20), (int) dp(4));
+        info.setText("地址：" + base + "\n正在检测网络…");
+
+        diagDlg = new AlertDialog.Builder(this)
+                .setTitle("页面没能打开")
+                .setView(info)
+                .setCancelable(false)
+                .setPositiveButton("重试", (d, w) -> {
+                    diagShowing = false;
+                    contentOk = false;
+                    loginAndLoad(false);
+                })
+                .setNeutralButton("清缓存重试", (d, w) -> {
+                    diagShowing = false;
+                    contentOk = false;
+                    web.clearCache(true);
+                    loginAndLoad(false);
+                })
+                .setNegativeButton("服务器设置", (d, w) -> {
+                    diagShowing = false;
+                    askPassword(false);
+                })
+                .create();
+        diagDlg.show();
+
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                String dns;
+                try {
+                    InetAddress[] as = InetAddress.getAllByName(hostName);
+                    StringBuilder sb = new StringBuilder();
+                    for (InetAddress a : as) {
+                        if (sb.length() > 0) {
+                            sb.append(", ");
+                        }
+                        sb.append(a.getHostAddress());
+                    }
+                    dns = sb.length() == 0 ? "无结果" : sb.toString();
+                } catch (Exception e) {
+                    dns = "解析失败";
+                }
+                final boolean v6 = hasIpv6();
+                String ua = web.getSettings().getUserAgentString();
+                String chrome = "未知";
+                int i = ua == null ? -1 : ua.indexOf("Chrome/");
+                if (i >= 0 && ua.length() > i + 7) {
+                    chrome = ua.substring(i + 7, Math.min(ua.length(), i + 11));
+                }
+                final String dnsF = dns;
+                final String chromeF = chrome;
+                final String reasonF = reason == null ? "" : reason;
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        info.setText("地址：" + base
+                                + "\n域名解析：" + dnsF
+                                + "\nWebView：Chrome " + chromeF
+                                + "\n本机 IPv6：" + (v6 ? "有" : "无")
+                                + "\n" + reasonF
+                                + "\n\n如果域名只解析出 IPv6 且本机无 IPv6，投影仪就连不上服务器，需要给域名加 IPv4。");
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private boolean hasIpv6() {
+        try {
+            Enumeration<NetworkInterface> nis = NetworkInterface.getNetworkInterfaces();
+            while (nis != null && nis.hasMoreElements()) {
+                NetworkInterface ni = nis.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) {
+                    continue;
+                }
+                Enumeration<InetAddress> as = ni.getInetAddresses();
+                while (as.hasMoreElements()) {
+                    InetAddress a = as.nextElement();
+                    if (a instanceof java.net.Inet6Address
+                            && !a.isLoopbackAddress()
+                            && !a.isLinkLocalAddress()) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return false;
     }
 
     private void loginAndLoad(final boolean showFailTip) {
