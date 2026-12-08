@@ -1,6 +1,6 @@
 {
-  "versionCode": 18,
-  "versionName": "1.2.15",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.15/LibreTV-phone.apk",
-  "notes": "1. 启动不再白屏：红色启动画面置于页面之上，一直显示到首页加载完成\n2. 保留样式修复与超时提示隐藏"
+  "versionCode": 19,
+  "versionName": "1.2.16",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.16/LibreTV-phone.apk",
+  "notes": "1. 启动画面的三角形改为与应用图标一致的圆角白色三角形\n2. 保留启动不白屏与样式修复"
 }

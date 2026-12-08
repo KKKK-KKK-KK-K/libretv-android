@@ -9,10 +9,10 @@ android {
     defaultConfig {
         minSdk 21
         targetSdk 34
-        versionCode 18
-        versionName "1.2.15"
-        buildConfigField "int", "APP_VERSION_CODE", "18"
-        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.15\""
+        versionCode 19
+        versionName "1.2.16"
+        buildConfigField "int", "APP_VERSION_CODE", "19"
+        buildConfigField "String", "APP_VERSION_NAME", "\"1.2.16\""
     }
 
     signingConfigs {
