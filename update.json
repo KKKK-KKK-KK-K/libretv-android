@@ -1,6 +1,6 @@
 {
-  "versionCode": 8,
-  "versionName": "1.2.5",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.5/LibreTV-phone.apk",
-  "notes": "新版包名 com.dangruo.kankan，会作为全新应用安装（不会再被旧包拦住）\n1. 外观默认浅色\n2. 搜索条回原位、左上角 App 图标\n3. 关于页客户端入口（服务器地址需密码）\n4. 推荐数据源豆瓣、内置点播与直播源"
+  "versionCode": 9,
+  "versionName": "1.2.6",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.6/LibreTV-phone.apk",
+  "notes": "1. 浅色主题改为直接去掉站点 dark 类，立即生效，不再依赖整页刷新\n2. 每项改动独立容错，一项失败不影响其它\n3. 启动弹提示“已加载客户端增强”，方便确认版本\n4. 关于页客户端设置、红色图标、隐藏成人过滤保留"
 }
