@@ -1,6 +1,6 @@
 {
-  "versionCode": 19,
-  "versionName": "1.2.16",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.16/LibreTV-phone.apk",
-  "notes": "1. 启动画面的三角形改为与应用图标一致的圆角白色三角形\n2. 保留启动不白屏与样式修复"
+  "versionCode": 20,
+  "versionName": "1.2.17",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.17/LibreTV-phone.apk",
+  "notes": "1. 启动画面副标题改为“正在加载”\n2. 其余保持上一版"
 }
