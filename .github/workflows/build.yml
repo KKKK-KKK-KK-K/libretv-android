@@ -48,11 +48,11 @@ jobs:
       - name: Create Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.6
-          name: 看看 Android v1.2.6
+          tag_name: v1.2.7
+          name: 看看 Android v1.2.7
           body: |
             - LibreTV-phone.apk：手机 / 平板
             - LibreTV-tv.apk：电视 / 盒子
-            v1.2.6：浅色改为直接摘除 dark 类（不再靠刷新）；补丁分模块容错；启动提示版本
+            v1.2.7：启动画面、去掉首页大 LOGO、源管理移入关于页需密码、成人过滤不闪现
           files: out/*.apk
           overwrite_files: true
