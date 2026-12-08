@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
         s.setSupportZoom(false);
         s.setJavaScriptCanOpenWindowsAutomatically(true);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " LibreTVApp/1.2");
+        s.setUserAgentString(s.getUserAgentString() + " Kankan/1.2.2");
         if (isTv) {
             s.setUserAgentString(s.getUserAgentString() + " AndroidTV");
         }
@@ -138,9 +138,6 @@ public class MainActivity extends Activity {
                 if (url != null && !url.startsWith("about:")) {
                     seedDefaults();
                     patchCommonUi();
-                    if (url.contains("/about")) {
-                        patchAboutUi();
-                    }
                     if (isTv) {
                         injectTvFocusStyle();
                     }
@@ -276,7 +273,7 @@ public class MainActivity extends Activity {
     }
 
     private void seedDefaults() {
-        if (prefs.getBoolean("seeded_v12", false)) {
+        if (prefs.getBoolean("seeded_v13", false)) {
             return;
         }
         String js = "(function(){try{"
@@ -297,58 +294,62 @@ public class MainActivity extends Activity {
                 + "if(!cur.state.selectedKeys||!cur.state.selectedKeys.length){cur.state.selectedKeys=keys;}"
                 + "if(!cur.state.liveSubscriptions||!cur.state.liveSubscriptions.length){cur.state.liveSubscriptions=subs;}"
                 + "if(!cur.state.liveSelectedUrls||!cur.state.liveSelectedUrls.length){cur.state.liveSelectedUrls=urls;}"
-                + "if(!cur.state.recommendSource){cur.state.recommendSource='douban';cur.state.recommendSourceTouched=true;}"
+                + "if(!cur.state.recommendSourceTouched||!cur.state.recommendSource){cur.state.recommendSource='douban';}"
                 + "localStorage.setItem('libretv-settings',JSON.stringify(cur));}"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
-        prefs.edit().putBoolean("seeded_v12", true).apply();
+        prefs.edit().putBoolean("seeded_v13", true).apply();
     }
 
     private void patchCommonUi() {
         String js = "(function(){try{"
-                + "if(window.__ltvCommon)return;window.__ltvCommon=1;"
+                + "if(window.__ltv)return;window.__ltv=1;"
                 + "var st=document.createElement('style');st.id='ltv-common-css';"
                 + "st.innerHTML='[data-ltv-hide]{display:none !important;}';"
                 + "document.head.appendChild(st);"
-                + "var t=null;"
-                + "function hideAdult(){document.querySelectorAll('[role=switch]').forEach(function(sw){"
+                + "var svg='<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 100\"><rect width=\"100\" height=\"100\" rx=\"16\" fill=\"#E60012\"/><path d=\"M36 21 L81 50 L36 79 Z\" fill=\"#ffffff\" stroke=\"#ffffff\" stroke-width=\"9\" stroke-linejoin=\"round\"/></svg>';"
+                + "var logoUri='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);"
+                + "var ver=" + JSONObject.quote(BuildConfig.APP_VERSION_NAME) + ";"
+                + "var rowStyle='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:rgba(148,163,184,.12);cursor:pointer;font-size:15px;color:#e2e8f0';"
+                + "function hideAdult(){"
+                + "Array.prototype.forEach.call(document.querySelectorAll('[role=switch]'),function(sw){"
                 + "var row=sw.parentElement,i=0;"
                 + "while(row&&i<4){var tx=row.textContent||'';"
                 + "if(tx.indexOf('成人内容过滤')>=0&&tx.length<90){row.setAttribute('data-ltv-hide','1');return;}"
                 + "row=row.parentElement;i++;}});}"
-                + "function fix(){hideAdult();"
-                + "var logo=document.querySelector('a[aria-label=\"LibreTV 首页\"]');if(logo){logo.style.display='none';}"
-                + "var inp=document.querySelector('input[placeholder*=\"输入影片名称\"]');"
-                + "var hdr=document.querySelector('header');"
-                + "if(inp&&hdr){var inner=hdr.firstElementChild;var sec=inp.closest('section');var wrap=inp.parentElement?inp.parentElement.parentElement:null;"
-                + "if(wrap&&inner&&wrap.parentElement!==inner&&wrap.contains(inp)){"
-                + "wrap.style.flex='1 1 auto';wrap.style.maxWidth='none';wrap.style.margin='0';"
-                + "inner.insertBefore(wrap,inner.firstChild);if(sec)sec.style.display='none';}}"
+                + "function common(){"
+                + "hideAdult();"
+                + "var logo=document.querySelector('a[aria-label=\"LibreTV 首页\"]');"
+                + "if(logo){logo.style.display='';var img=logo.querySelector('img');"
+                + "if(img){if(img.src.indexOf('data:image')!==0){img.src=logoUri;}"
+                + "img.style.width='30px';img.style.height='30px';img.style.borderRadius='8px';}}}"
                 + "var foot=document.querySelector('a[href*=\"github.com/LibreSpark\"]');"
-                + "if(foot&&foot.parentElement)foot.parentElement.setAttribute('data-ltv-hide','1');}"
-                + "var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;fix();},120);});"
-                + "obs.observe(document.body,{childList:true,subtree:true});fix();"
-                + "}catch(e){}})();";
-        web.evaluateJavascript(js, null);
-    }
-
-    private void patchAboutUi() {
-        String ver = BuildConfig.APP_VERSION_NAME;
-        String js = "(function(){try{"
-                + "var main=document.querySelector('main');if(!main)return;"
-                + "if(document.querySelector('[data-ltv-about]'))return;"
-                + "Array.prototype.forEach.call(main.children,function(c){"
-                + "if(!c.hasAttribute('data-ltv-about'))c.setAttribute('data-ltv-hide','1');});"
+                + "if(foot&&foot.parentElement&&!foot.parentElement.hasAttribute('data-ltv-hide')){foot.parentElement.setAttribute('data-ltv-hide','1');}"
+                + "}"
+                + "function buildBox(){"
                 + "var box=document.createElement('div');box.setAttribute('data-ltv-about','1');"
                 + "box.style.cssText='padding:20px 16px;max-width:560px;margin:0 auto;width:100%';"
-                + "var row='display:flex;align-items:center;justify-content:space-between;padding:14px 16px;margin-bottom:10px;border-radius:12px;background:rgba(148,163,184,.12);cursor:pointer;font-size:15px;color:#e2e8f0';"
-                + "box.innerHTML='<div style=\"font-size:15px;color:#94a3b8;margin-bottom:14px\">客户端设置</div>"
-                + "+ '<div data-ltv-act=\"url\" style=\"'+row+'\"><span>服务器地址</span><span style=\"color:#94a3b8;font-size:13px\">已锁定，需密码</span></div>'"
-                + "+ '<div data-ltv-act=\"update\" style=\"'+row+'\"><span>检查更新</span><span style=\"color:#94a3b8;font-size:13px\">v" + ver + "</span></div>';"
-                + "box.addEventListener('click',function(e){var el=e.target;while(el&&el!==box&&!el.getAttribute('data-ltv-act')){el=el.parentElement;}"
+                + "box.innerHTML='<div style=\"font-size:15px;color:#94a3b8;margin-bottom:14px\">客户端设置</div>'"
+                + "+'<div data-ltv-act=\"url\" style=\"'+rowStyle+'\"><span>服务器地址</span><span style=\"color:#94a3b8;font-size:13px\">已锁定，需密码</span></div>'"
+                + "+'<div data-ltv-act=\"update\" style=\"'+rowStyle+'\"><span>检查更新</span><span style=\"color:#94a3b8;font-size:13px\">v'+ver+'</span></div>';"
+                + "box.addEventListener('click',function(e){var el=e.target;"
+                + "while(el&&el!==box&&!el.getAttribute('data-ltv-act')){el=el.parentElement;}"
                 + "var a=el&&el.getAttribute?el.getAttribute('data-ltv-act'):null;if(!a)return;"
                 + "if(a==='url'){LTV.requestServerAddress();}else{LTV.checkUpdate();}});"
-                + "main.appendChild(box);"
+                + "return box;}"
+                + "function aboutFix(){"
+                + "var main=document.querySelector('main');if(!main)return;"
+                + "var box=main.querySelector('[data-ltv-about]');"
+                + "if(!box){box=buildBox();main.appendChild(box);}"
+                + "Array.prototype.forEach.call(main.children,function(c){"
+                + "if(c!==box&&!c.hasAttribute('data-ltv-hide'))c.setAttribute('data-ltv-hide','1');});"
+                + "}"
+                + "var t=null;"
+                + "function route(){common();if(location.pathname.indexOf('/about')>=0){aboutFix();}}"
+                + "var obs=new MutationObserver(function(){if(t)return;t=setTimeout(function(){t=null;route();},150);});"
+                + "obs.observe(document.body,{childList:true,subtree:true});"
+                + "setInterval(route,500);"
+                + "setTimeout(route,300);route();"
                 + "}catch(e){}})();";
         web.evaluateJavascript(js, null);
     }

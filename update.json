@@ -1,6 +1,6 @@
 {
-  "versionCode": 4,
-  "versionName": "1.2.1",
-  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.1/LibreTV-phone.apk",
-  "notes": "1. 应用名称改为「看看」\n2. 保留：关于页服务器地址（需密码）、检查更新、搜索条置顶、内置点播/直播源"
+  "versionCode": 5,
+  "versionName": "1.2.2",
+  "url": "https://github.com/KKKK-KKK-KK-K/libretv-android/releases/download/v1.2.2/LibreTV-phone.apk",
+  "notes": "1. 搜索条回到原位，左上角 LOGO 恢复并换成 App 图标\n2. 关于页客户端入口修复（路由级监听，进入关于页即生效）\n3. 推荐数据源默认豆瓣"
 }
